@@ -2,6 +2,8 @@
 
 **AI-generated research draft for independent review · v0.1 · 12 December 2026**
 
+This independent research experiment is not an OpenAI publication. ChatGPT 6.3 Astra was the lead AI research system.
+
 [Read the paper](Binary-MM.pdf) · [One-page summary](Specialist-summary.pdf) · [Download the evidence](Binary-MM-supplement.zip) · [LaTeX and BibTeX](Binary-MM-source.zip)
 
 How many two-input AND gates are necessary to compute every entry of a binary matrix product if XOR, constants and copying are free? The circuit may reuse any earlier AND result. Correctness is required only on Boolean inputs.
@@ -26,7 +28,17 @@ Corollary 4 applies the third result using the rank bound from the [OpenAI prepr
 - **Sections 5.2–5.4** — Do the restrictions and dimension estimates remain valid when linear constraints mix both matrix inputs?
 - **Appendix C** — Does the formal rank statement match the premise used by the Boolean proof?
 
-Please use the Issues tab for a mathematical objection, counterexample or reproducibility problem. Include the version, section and first disputed inference. For a failed check, include the command and relevant error output after removing any personal information.
+## Questions and corrections
+
+Use [GitHub Issues](https://github.com/breadslightlystale/binary-matrix-multiplication/issues) for questions, objections, counterexamples and prior work. A short report is enough. You do not need to edit LaTeX.
+
+- For a proof objection, include the draft version, page, lemma or equation and the first step you dispute.
+- For a prior result, give a reference and the closest theorem or section.
+- For a failed test, include the command and relevant output. Remove personal information before posting.
+
+The maintainer coordinates the experiment and has no background in mathematics. The maintainer may ask the AI systems to investigate a report and will distinguish their assessments from independently checked corrections. Only include information you are comfortable making public.
+
+Pull requests are welcome for typographical errors and script fixes. Please open an issue first for a proposed change to the mathematical argument.
 
 ## Reproducing the checks
 
@@ -38,4 +50,4 @@ The source archive contains build instructions for pdfLaTeX and BibTeX. The [cha
 
 A human coordinator asked ChatGPT Astra 6.2 to identify open problems with independently verifiable solutions. An earlier investigation studied small rectangular matrix products. On 12 December 2026 the coordinator resumed that line with ChatGPT 6.3 Astra, the lead research system for the square-matrix work. Sol contributed to the research and drafting, Gemini to problem formulation and Claude to review. The coordinator organised exchanges and requested checks. Page 19 gives the full disclosure.
 
-This is an independent experiment. The model names describe the tools used and imply no endorsement by their providers.
+Model names identify the tools used. Their inclusion implies no endorsement by the providers.

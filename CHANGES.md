@@ -83,6 +83,12 @@ The dates and research questions come from the project drafts. The attribution t
 
 The draft and summary flag AI generation and review status on their first pages. The mathematical statements and arguments are unchanged. The initial PDF metadata and summary label identifying a private copy were removed for this edition.
 
+## Attribution and feedback
+
+- The title page identifies the lead AI system and states explicitly that this independent experiment is not an OpenAI publication. The specialist summary and repository README give the same notice.
+- The correspondence line after the provenance statement and the one-page summary direct questions and corrections to the planned [GitHub Issues page](https://github.com/breadslightlystale/binary-matrix-multiplication/issues). The README explains how to report an error, how the coordinator may use AI to investigate it and where a pull request is useful. No personal address is listed.
+- This edit leaves the mathematical text, references and verification evidence unchanged.
+
 ## Limitations
 
 1. The evidence does not include human peer review, an exhaustive priority determination or a second implementation of the Lean kernel. The three Boolean proofs remain analytic.
