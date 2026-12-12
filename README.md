@@ -1,53 +1,75 @@
 # Matrix multiplication over F₂ in unrestricted XOR–AND circuits
 
-**AI-generated research draft for independent review · v0.1 · 12 December 2026**
+**AI-generated research drafts for independent review · v0.2 · 12 December 2026**
 
-This independent research experiment is not an OpenAI publication. ChatGPT 6.3 Astra was the lead AI research system.
+[Release notes](RELEASE-v0.2.md) · [Adversarial review](Three-review.md) · [Questions and corrections](https://github.com/breadslightlystale/binary-matrix-multiplication/issues)
 
-[Read the paper](Binary-MM.pdf) · [One-page summary](Specialist-summary.pdf) · [Download the evidence](Binary-MM-supplement.zip) · [LaTeX and BibTeX](Binary-MM-source.zip)
+ChatGPT 6.3 Astra was the lead AI research system. This independent research experiment is not an OpenAI publication.
 
-How many two-input AND gates are necessary to compute every entry of a binary matrix product if XOR, constants and copying are free? The circuit may reuse any earlier AND result. Correctness is required only on Boolean inputs.
+How many two-input AND gates are needed to multiply two binary matrices when XOR, constants and copying are free? The circuit may reuse any earlier result, and it need only be correct on bit inputs. In particular it may use the identity $x^2=x$ at any wire.
 
-The arguments are offered for scrutiny. They have received AI review and computational checks. No human specialist has independently verified the Boolean proofs. The coordinator has no background in mathematics and cannot certify the results.
-
-## Claims to check
-
-Write G(n) for the minimum number of AND gates for a pair of n × n matrices, and R(n) for the exact bilinear rank over F₂. The coefficients below are proposed lower bounds on the limit inferior of G(n)/n².
-
-| Argument | Coefficient | Assumption |
+| Paper | Read | Reproduce |
 | --- | --- | --- |
-| Theorem 1 | 2.0575 | Self-contained |
-| Theorem 2 | 9/4 | R(n)/n² tends to infinity |
-| Theorem 3 | 2 + 3√3/16 ≈ 2.32476 | Same rank assumption |
+| **v0.2** · A coefficient of three for unrestricted binary matrix multiplication | [Paper](Three.pdf) · [One-page summary](Three-summary.pdf) | [Evidence](Three-supplement.zip) · [LaTeX and BibTeX](Three-source.zip) |
+| **v0.1** · Matrix multiplication over F₂ in unrestricted XOR–AND circuits | [Paper](Binary-MM.pdf) · [One-page summary](Specialist-summary.pdf) | [Evidence](Binary-MM-supplement.zip) · [LaTeX and BibTeX](Binary-MM-source.zip) |
 
-Corollary 4 applies the third result using the rank bound from the [OpenAI preprint of 24 November 2026](https://github.com/openai/math/blob/231fff3d84657fd4e36282e32c099d048bbe6b68/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/paper.pdf). The Lean replay covers the external binary rank premise only. The Boolean proofs are written arguments. The draft makes no claim of a superquadratic lower bound for unrestricted circuits.
+## What changes in v0.2
+
+Write $G(n)$ for the minimum AND count for two $n$ by $n$ matrices and $R(n)$ for exact bilinear rank over $\mathbb F_2$. Theorem 1 of [the new paper](Three.pdf) gives the following implication for $0<\varepsilon\le 1/4$ and $\varepsilon n\ge12$.
+
+$$
+R(n)>2^{20}\varepsilon^{-8}n^2
+\quad\Longrightarrow\quad
+G(n)\ge (3-10\varepsilon)n^2.
+$$
+
+Under the same rank-growth assumption as the earlier two-restriction argument, this raises the lower bound on the limit inferior of $G(n)/n^2$ from approximately **2.32476** to **3**. The separate argument without a rank premise remains in the first paper.
+
+| Result | Lower bound on the limit inferior | Premise |
+| --- | --- | --- |
+| v0.1, Theorem 1 | 2.0575 | Self-contained |
+| v0.1, Theorem 2 | 9/4 | $R(n)/n^2\to\infty$ |
+| v0.1, Theorem 3 | $2+3\sqrt{3}/16\approx2.32476$ | Same rank growth |
+| **v0.2, Theorem 1** | **3** | Same rank growth |
+
+The [external rank estimate](https://github.com/openai/math/blob/231fff3d84657fd4e36282e32c099d048bbe6b68/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/paper.pdf) gives $R(n)\ge n^{9/4}$. Choosing $\varepsilon=8n^{-1/32}$ gives $G(n)\ge3n^2-80n^{63/32}$ for $n\ge2^{160}$. This threshold describes this particular substitution. The result is a quadratic lower bound. It leaves both a matching upper bound and superquadratic growth unresolved.
+
+## How the new proof works
+
+Mark a gate each time a new independent answer becomes available. Select independent input forms from distinct gates of the prefix. One restriction of the matrix inputs controls every maximum selection. That lets the proof choose a selection adapted to the restriction after the restriction is known. Repeating the process bypasses almost all the marked gates. The remaining gates must account for nearly the full input dimension.
+
+The main proof ends on page 9. The extensions cover arbitrary linear projections of the answers, products sharing input matrices, and a second count using a fixed list of forms.
 
 ## Where a reviewer can help
 
-- **Section 3.2** — Does the same sample work for every subspace needed later in the argument?
-- **Sections 5.2–5.4** — Do the restrictions and dimension estimates remain valid when linear constraints mix both matrix inputs?
-- **Appendix C** — Does the formal rank statement match the premise used by the Boolean proof?
+For a fresh adversarial review, start with the [referee brief](Three-referee.md) before reading the previous verdicts.
 
-## Questions and corrections
+- **Pages 3–5, Lemmas 1–2** — Do the directions giving slices of rank at most one span the input space for every maximum selection?
+- **Pages 6–7, Lemma 4** — Does the same pair of outer spaces control every maximum kernel before the selection is adapted?
+- **Pages 8–9, equations (11)–(15)** — Does the count use the direct forms of each gate as actually appended? Does the final estimate cover a restriction after the last gate?
+- **Pages 10–14** — Check the simultaneous projection in (19), unequal retained spaces in (20) and fixed-list comparison in (22).
 
-Use [GitHub Issues](https://github.com/breadslightlystale/binary-matrix-multiplication/issues) for questions, objections, counterexamples and prior work. A short report is enough. You do not need to edit LaTeX.
-
-- For a proof objection, include the draft version, page, lemma or equation and the first step you dispute.
-- For a prior result, give a reference and the closest theorem or section.
-- For a failed test, include the command and relevant output. Remove personal information before posting.
-
-The maintainer coordinates the experiment and has no background in mathematics. The maintainer may ask the AI systems to investigate a report and will distinguish their assessments from independently checked corrections. Only include information you are comfortable making public.
-
-Pull requests are welcome for typographical errors and script fixes. Please open an issue first for a proposed change to the mathematical argument.
+The [review and change record](Three-review.md) describes the correction for unbalanced graphs and the limits of the checks. The [reference notes](Three-citations.md) document the sources. The original [v0.1 release](https://github.com/breadslightlystale/binary-matrix-multiplication/releases/tag/v0.1), [change record](CHANGES.md) and [reference checks](CITATIONS.md) remain available.
 
 ## Reproducing the checks
 
-Download the supplement, extract it and open its README. S1 contains finite tests and negative controls. S2 checks the constants and printed tables. S3 contains the Lean statement, dependency information, recorded output and replay instructions. The finite tests alone cannot establish an asymptotic lower bound.
+Extract [Three-supplement.zip](Three-supplement.zip), enter the extracted directory and run the following commands.
 
-The source archive contains build instructions for pdfLaTeX and BibTeX. The [change record](CHANGES.md) traces the development of the arguments. The [reference checks](CITATIONS.md) document the bibliography. The root [checksums](SHA256SUMS) cover the distributed files. The two archives also include internal checksums.
+```sh
+sha256sum -c SHA256SUMS
+sh verify.sh
+```
+
+On macOS use `shasum -a 256 -c SHA256SUMS`. The script uses Python 3.10 or newer and a C++17 compiler. It rebuilds the exhaustive test and compares five outputs with the recorded logs. Build instructions for the paper and summary are in [Three-source.zip](Three-source.zip). The root [checksums](SHA256SUMS) cover the distributed files.
+
+The finite checks test individual steps. The Lean work in the [v0.1 supplement](Binary-MM-supplement.zip), section S3, concerns only the external rank premise. The Boolean proofs have received AI review and remain open to independent specialist scrutiny.
+
+## Questions and corrections
+
+Use [GitHub Issues](https://github.com/breadslightlystale/binary-matrix-multiplication/issues) for objections, counterexamples, questions and prior work. Include the version and the first disputed lemma or equation. For a failed check, include the command and relevant output. Remove personal information before posting. Typographical and code fixes are welcome as pull requests. Please open an issue first for a proposed mathematical change.
 
 ## Research history
 
-A human coordinator asked ChatGPT Astra 6.2 to identify open problems with independently verifiable solutions. An earlier investigation studied small rectangular matrix products. On 12 December 2026 the coordinator resumed that line with ChatGPT 6.3 Astra, the lead research system for the square-matrix work. Sol contributed to the research and drafting, Gemini to problem formulation and Claude to review. The coordinator organised exchanges and requested checks. Page 19 gives the full disclosure.
+A human coordinator with no background in mathematics asked ChatGPT Astra 6.2 to identify open problems with independently checkable solutions. The project began with small rectangular products. On 12 December 2026 the coordinator resumed that work with ChatGPT 6.3 Astra, which led the square-matrix investigation. Gemini helped formulate problems, Sol contributed to earlier research and drafting, and Claude reviewed the earlier work.
 
-Model names identify the tools used. Their inclusion implies no endorsement by the providers.
+Claude (Fable) reviewed the main implication of the initial Three draft. Neon and ChatGPT separately reviewed all five results and identified the same gap for unbalanced graphs. The present edition corrects that proof and adds two verification programs. The coordinator organised exchanges and requested checks without independently verifying the mathematics. The full disclosures appear on page 16 of the new paper and page 19 of the first paper. Model names identify the systems used and imply no endorsement by their providers.
