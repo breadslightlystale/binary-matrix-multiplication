@@ -2,6 +2,14 @@
 
 **AI-generated research drafts for independent review · v0.2 · 12 December 2026**
 
+**How many AND gates does binary matrix multiplication require with unrestricted reuse?**
+
+For n by n matrices over GF(2), the first paper proposes an unconditional lower bound of 2.0575 on the limit inferior of the minimum AND count divided by n squared. Theorem 1 of Three raises that bound to 3 assuming the exact bilinear rank divided by n squared tends to infinity. The circuits may use free XOR and arbitrary intermediate Boolean values. The Lean evidence concerns the external rank premise.
+
+**Full proof text** · [Three.tex](Three.tex) ([plain text](https://raw.githubusercontent.com/breadslightlystale/binary-matrix-multiplication/main/Three.tex)) · [Binary-MM.tex](Binary-MM.tex) ([plain text](https://raw.githubusercontent.com/breadslightlystale/binary-matrix-multiplication/main/Binary-MM.tex))
+
+[Versioned release](https://github.com/breadslightlystale/binary-matrix-multiplication/releases/tag/v0.2) · [Citation](CITATION.cff) · [Research index](https://github.com/breadslightlystale)
+
 [Release notes](RELEASE-v0.2.md) · [Adversarial review](Three-review.md) · [Questions and corrections](https://github.com/breadslightlystale/binary-matrix-multiplication/issues)
 
 ChatGPT 6.3 Astra was the lead AI research system. This independent research experiment is not an OpenAI publication.
@@ -73,3 +81,5 @@ Use [GitHub Issues](https://github.com/breadslightlystale/binary-matrix-multipli
 A human coordinator with no background in mathematics asked ChatGPT Astra 6.2 to identify open problems with independently checkable solutions. The project began with small rectangular products. On 12 December 2026 the coordinator resumed that work with ChatGPT 6.3 Astra, which led the square-matrix investigation. Gemini helped formulate problems, Sol contributed to earlier research and drafting, and Claude reviewed the earlier work.
 
 Claude (Fable) reviewed the main implication of the initial Three draft. Neon and ChatGPT separately reviewed all five results and identified the same gap for unbalanced graphs. The present edition corrects that proof and adds two verification programs. The coordinator organised exchanges and requested checks without independently verifying the mathematics. The full disclosures appear on page 16 of the new paper and page 19 of the first paper. Model names identify the systems used and imply no endorsement by their providers.
+
+The linked TeX files are exact copies of the paper sources in the published archives. For a local build, use the complete source ZIP for the relevant paper. The checksums on this branch include the added files. For the original release, use the manifest at its tag.

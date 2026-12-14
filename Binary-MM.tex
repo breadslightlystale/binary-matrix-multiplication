@@ -1,0 +1,1396 @@
+% Build with pdflatex, bibtex, pdflatex, pdflatex.  See BUILD.md.
+\documentclass[11pt,a4paper]{article}
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\relax\fi
+\usepackage[margin=28mm,top=27mm,bottom=28mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,tabularx,microtype}
+\usepackage{xcolor,fancyhdr,titlesec,xurl}
+\definecolor{ink}{HTML}{122C40}
+\definecolor{sea}{HTML}{00655F}
+\usepackage[colorlinks,linkcolor=sea,citecolor=sea,urlcolor=sea,
+ pdftitle={Matrix multiplication over F2 in unrestricted XOR-AND circuits},
+ pdfsubject={Independent AI research experiment led by ChatGPT 6.3 Astra. AI-generated draft for independent expert review.}]{hyperref}
+\urlstyle{same}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{ink}Binary matrix multiplication}
+\fancyhead[R]{\sffamily\small\color{sea}Unrestricted XOR--AND circuits}
+\fancyfoot[C]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{0.25pt}
+\titleformat{\section}{\Large\sffamily\bfseries\color{ink}}{\thesection}{0.65em}{}
+\titleformat{\subsection}{\large\sffamily\bfseries\color{sea}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{3ex plus .5ex minus .4ex}{1.1ex}
+\titlespacing*{\subsection}{0pt}{2ex plus .4ex minus .2ex}{.8ex}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{1.7pt plus .6pt minus .4pt}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\widowpenalty=6000 \clubpenalty=6000
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}{Lemma}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\Mat}{\operatorname{Mat}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\cod}{\operatorname{codim}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\Span}{\operatorname{span}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\pair}[2]{\langle #1,#2\rangle}
+\newcommand{\M}{\mathcal M}
+\newcommand{\B}{\mathcal B}
+\newcommand{\D}{\mathcal D}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textbf{#1.}\enspace}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi\space\nolinkurl{#1}}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv\space #1}}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\sffamily\color{sea}\small AI-GENERATED RESEARCH DRAFT\qquad 12 DECEMBER 2026\par}
+\vspace{5pt}
+{\sffamily\bfseries\color{ink}\fontsize{21}{25}\selectfont
+Matrix multiplication over \(\F\)\\
+in unrestricted XOR--AND circuits\par}
+\vspace{4pt}
+{\small \textbf{ChatGPT 6.3 Astra}\quad\textperiodcentered\quad Lead AI research system\par}
+{\small\sffamily\color{ink}Independent research experiment. This is not an OpenAI publication.\par}
+\end{center}
+\begin{abstract}
+We count the two-input AND gates needed to multiply two binary \(n\times n\)
+matrices, allowing free XOR, constants, fan-out and arbitrary nonlinear
+reuse. We prove a lower bound of \((2.0575-o(1))n^2\) without any external
+rank estimate. If the exact bilinear rank divided by \(n^2\) tends to
+infinity, one restriction gives a coefficient of \(9/4\) and a second gives
+\(2+3\sqrt3/16\), approximately \(2.32476\). OpenAI's rank estimate supplies this
+hypothesis. The central step finds a low-codimension
+space spanned by common zeros of a circuit prefix. On that space, the
+polars of all available output combinations share disjoint coordinate
+pairs. Counting the pairs that several masks detect gives the first bound.
+Retaining the zero equations as a promise permits the second restriction.
+We determine the optimum of the resulting two-round scalar inequalities.
+\end{abstract}
+\section{Introduction and results}\label{sec:intro}
+A circuit for matrix multiplication over \(\F\) can use the identity
+\(x^2=x\) at any intermediate wire. Even when every output is bilinear,
+a circuit can create terms of high degree that disappear or contribute
+to lower degrees on bit inputs. A lower bound for formal bilinear
+algorithms therefore needs a separate argument before it can say anything
+about unrestricted Boolean circuits.
+
+Let \(A,B\) be independent \(n\times n\) matrices over \(\F\) and put \(N=n^2\).
+The output at \((i,j)\) is \(\bigoplus_k A_{ik}B_{kj}\).
+Let \(G(n)\) be the least number of two-input AND gates computing all
+\(N\) entries on every bit input. XOR, constants and fan-out are free.
+An AND can use any earlier AND outputs, with no restriction on depth,
+reuse or degree. In particular the addition in the product is parity.
+Write \(R(n)\) for the least \(r\) in an identity
+\[
+ AB=\sum_{\nu=1}^r \alpha_\nu(A)\,\beta_\nu(B)\,C_\nu ,
+\]
+where the forms are linear and the coefficient matrices are fixed, all
+over \(\F\). This is exact tensor rank. Taking one AND per term gives
+\(G(n)\le R(n)\). The difficulty is to obtain information in the reverse
+direction.
+
+For this unrestricted model Obuchi \cite[Theorems 1 and 2]{obmm}
+gives \(G(n)\ge 2n^2+\floor{n/100}+1\) for \(n\ge400\) and the stronger
+asymptotic comparison \(G(n)>(2+1/128)n^2\) for \(n\ge10^6\).
+Obuchi reports a Lean proof for the former and an exact-arithmetic
+certificate for the latter, the strongest prior leading coefficient
+we found for this model. The first theorem below improves it by an argument internal
+to Boolean circuits and linear algebra.
+
+\begin{theorem}[Self-contained bound]\label{thm:uncond}
+\(\displaystyle \liminf_{n\to\infty}G(n)/n^2\ge 2+23/400=2.0575.\)
+\end{theorem}
+
+\begin{theorem}[One restriction]\label{thm:square}
+For \(n\ge2\) and \(0<\eps\le1/8\),
+\begin{equation}\label{eq:finite}
+ R(n)>288\eps^{-3}n^2\quad\Longrightarrow\quad
+ G(n)\ge(9/4-5\eps)n^2-2n-1 .
+\end{equation}
+Consequently \(R(n)/n^2\to\infty\) implies
+\(\liminf_{n\to\infty}G(n)/n^2\ge9/4\).
+\end{theorem}
+
+\begin{theorem}[Two restrictions]\label{thm:iter}
+If \(R(n)/n^2\to\infty\), then
+\[
+ \liminf_{n\to\infty}\frac{G(n)}{n^2}
+ \ \ge\ 2+C_*,\qquad C_*=\frac{3\sqrt3}{16}.
+\]
+\end{theorem}
+
+\begin{corollary}[With the external rank bound]\label{cor:main}
+For unrestricted binary matrix multiplication,
+\(\liminf_{n\to\infty}G(n)/n^2\ge 2+3\sqrt3/16\).
+\end{corollary}
+\begin{proof}
+We apply Theorem~\ref{thm:iter} using the rank lower bound of
+\hyperlink{cite.oaNov}{[OpenAI, 24 Nov 2026]}, whose Lean formalisation of
+the exact F2 rank statement we replayed with only the standard axioms
+(supplement S3); we have not independently verified the human-language proof.
+Indeed, \(R(n)\ge n^{9/4}\) at every \(n\ge2\) gives
+\(R(n)/n^2\ge n^{1/4}\to\infty\).
+Section~\ref{sec:external} specifies the rank convention and the external
+statement. Appendix~\ref{app:verification} describes the replay.
+\end{proof}
+
+Independently of that external input, either the formal division-free
+matrix multiplication exponent over \(\F\) equals \(2\), or
+\[
+ G(n)\ge(2+3\sqrt3/16-o(1))n^2
+       \ \ge\ (2.3247-o(1))n^2 .
+\]
+Section~\ref{sec:external} proves this dichotomy. None of the results
+claims a superquadratic Boolean lower bound.
+
+\subsection{Strategy and notation}
+At a chronological cut we count independent linear combinations of
+outputs that the prefix can already supply. The suffix must still expose
+the others and remove all directions along which the gate values have
+constant first differences. Most gates that expose an output cannot
+remove any such direction. This observation controls the codimension
+lost when we set the prefix to zero.
+
+Theorem~\ref{thm:uncond} uses the resulting coordinates to delete row and
+column directions from the output space. A single sample bounds the
+accumulated dimension loss. Several random masks then bound the cost
+of each deletion. We first give the six-interval calculation and then
+the ten-term refinement. Theorems~\ref{thm:square} and~\ref{thm:iter}
+use a different consequence of the same coordinates. They turn low
+polar rank on a subspace into a constraint on the shape of the mask
+space. The second restriction reuses the points where all prefix
+gates vanished.
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Symbol & Meaning\\ \midrule
+\(X,Y,V\) & The two copies of \(\Mat_n(\F)\) and their direct sum, or the stated ambient space for a promised computation.\\
+\(g,t,v\) & Total AND count, prefix count, rank of the prefix's direct operand forms.\\
+\(S,d,F_S\) & Available mask space, its dimension, and readouts for a basis.\\
+\(W,T,\sigma\) & Extracted space, its annihilator, and its codimension.\\
+\(h,\kappa\) & Number of disjoint pairs and maximum gate-set deficiency.\\
+\(\Omega,\Omega'\) & Spanning promise and the common-zero promise after extraction.\\
+\(M,\delta,\Delta\) & Sample size, deletion threshold fraction and number of deleted mask dimensions.\\
+\(\D,D\) & Current compressed mask space and one of its matrices.\\
+\(r,c,J,K\) & Outer dimensions and basis matrices in the row and column index spaces.\\
+\(\rho,s,k\) & Normalised removal cost, current normalised codimension and number of sampled masks.\\
+\(\eta,k_\eta\) & Enlargement parameter and number of right multipliers.\\
+\(x,\gamma,\tau\) & Limiting cut fraction, excess above \(2\) in \(g/N\), and limit of \(\sigma/N\).\\
+\(m,\ell\) & Larger and smaller outer dimensions divided by \(n\), or their limits.\\
+\(a,b,z\) & In the two-round optimisation, \(1-m,1-\ell,m/\ell\), respectively.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\lead{Conventions}
+All vector spaces and ranks are over \(\F\) unless specified. Orthogonal
+complements between a space and its dual denote annihilators. We use
+\(\pair C H=\sum_{ij}C_{ij}H_{ij}\) for the matrix pairing.
+For a vector-valued bilinear map its rank is the minimum length of
+a sum of products of two linear forms times fixed output vectors.
+A bilinear identity on a pair of binary vector spaces holds formally
+once it holds on all pairs of basis vectors.
+
+\section{Common circuit and matrix lemmas}\label{sec:shared}
+\subsection{A chronological cut}\label{ss:cut}
+Order the \(g\) ANDs topologically. Each operand is affine in the inputs
+and earlier gates. Remove constants successively, replacing
+\((a+\alpha)(b+\beta)\) by \(ab\) and adding
+\(\beta a+\alpha b+\alpha\beta\) in every later use. The normalised
+operands are linear in the inputs and earlier normalised gates. The part
+using only input variables is called the \emph{direct form}.
+
+For a mask \(C\) put \(q_C(A,B)=\pair C{AB}\). These functions are
+independent modulo affine functions as \(C\) runs over a basis. An affine
+bilinear function vanishes by testing the two pure input spaces, and every
+matrix unit occurs as a product. After \(t\) gates let \(S\) consist of
+the masks whose \(q_C\) lie in the span of input affines and those gates.
+Then \(d=\dim S\) starts at zero and ends at \(N\). Each step adds at
+most one dimension, so every intermediate integer is attained.
+
+For a Boolean quadratic \(q\) write
+\(B_q(u,w)=q(u+w)+q(u)+q(w)+q(0)\). This polar is bilinear,
+also componentwise for a vector of quadratics. In particular
+\begin{equation}\label{eq:polar}
+ B_{q_C}((P,Q),(A,B))=\pair C{PB+AQ}.
+\end{equation}
+The radical condition is \(P^TC=0\) and \(CQ^T=0\).
+
+\begin{lemma}[Cut inequality]\label{lem:cut}
+If \(v\) is the rank of the \(2t\) direct forms, then
+\begin{equation}\label{eq:cut}
+ 2t-v\le 2(g-2N+d)+4n .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Let \(K_t\) consist of directions on which every gate so far has
+constant first difference. The identity
+\(\Delta_{u+w}f(x)=\Delta_u f(x+w)+\Delta_w f(x)\), where
+\(\Delta_u f(x)=f(x+u)+f(x)\), proves linearity of \(K_t\) and of the
+constant differences on it. The common kernel of the direct forms fixes
+all prefix gates by induction, so \(\dim K_t\ge2N-v\). The operands
+of the next gate have constant differences on \(K_t\). The common kernel
+of these two functionals fixes their product. Hence one gate costs at most
+two dimensions.
+
+Every available readout has constant differences on \(K_t\), so
+\(K_t\) lies in its polar radical. The two equations after
+\eqref{eq:polar} depend only on the collective column and transposed-row
+spans of the masks. If the next gate exposes a new mask without enlarging
+either span, the new readout also has constant differences on the old
+\(K_t\). Its expression has coefficient one on the new gate, since
+otherwise it was available earlier. Subtracting the older signals shows
+that this gate preserves \(K_t\).
+
+The two spans grow on at most \(2n\) occasions altogether. Exactly
+\(N-d\) suffix gates expose a new mask. At the end \(K_g=0\) by
+\eqref{eq:polar} for every matrix unit. Thus
+\(2N-v\le2(g-t-N+d)+2(2n)\), which rearranges to \eqref{eq:cut}.
+\end{proof}
+
+\clearpage
+\subsection{Common zeros with a promise}\label{ss:extract}
+We will need a second application after restricting the inputs. On a
+finite-dimensional space \(V\), let
+\[
+ \Omega=\{w\in V:\alpha_i(w)\beta_i(w)=0,\ 1\le i\le r_0\},
+ \qquad \Span \Omega=V ,
+\]
+where the forms are linear. Count these raw products as the first
+\(r_0\) gates, called constraints. Include all of them in the prefix.
+The remaining gates are normalised as above. Only points of \(\Omega\)
+require correct readouts. Initially \(r_0=0\).
+
+\begin{lemma}[Zero-set extraction]\label{lem:zero}
+Suppose a vector \(Q_0\) of quadratic functions on \(V\) agrees on
+\(\Omega\) with affine readouts of the inputs and the first \(t\) gates.
+With direct rank \(v\), there are a subspace \(W\), nonnegative integers
+\(h,\kappa\), and a basis \(\B\) of \(V\) extending a coordinate basis
+of \(W\), such that
+\begin{equation}\label{eq:book}
+ \sigma=\cod_V W=2t-v-2\kappa,\qquad t=h+\sigma+\kappa .
+\end{equation}
+The coordinates on \(W\) consist of \(h\) disjoint pairs
+\((u_{i1},u_{i2})\) and free coordinates. The subset \(\Omega'\) where each
+pair has zero product spans \(W\), lies in \(\Omega\), and kills every prefix
+gate. For any scalar combination \(q\) of the readouts,
+\begin{equation}\label{eq:pairs}
+ B_q|_{W\times W}
+ =\sum_{i=1}^h d_i(q)(u_{i1}\otimes u_{i2}+u_{i2}\otimes u_{i1})
+\end{equation}
+with linear labels \(d_i\). For each \(b_0\in\B\) the rows
+\(B_q(b_0,-)|_W\) span a space of dimension at most one or are all
+supported on a single fixed pair. In particular their span has dimension
+at most two. The vector polar satisfies
+\begin{equation}\label{eq:rank}
+ \rank_{\rm tensor}(B_{Q_0}|_{W\times V})\le4t .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Subtract the affine input part of the readouts from \(Q_0\), writing
+\(Q\) for the result. Its polar is unchanged. On \(\Omega\) the adjusted
+vector is a linear combination of gate values.
+
+\lead{Choosing coordinates}
+Let \(v(I)\) be the rank of the direct forms of a set of gates \(I\).
+Choose \(I_0\) maximising \(|I|-v(I)\), breaking ties by largest size.
+Set \(j_0=|I_0|,\ p_0=v(I_0),\ \kappa=j_0-p_0\ge0\), using the empty
+set for comparison. Choose coordinates \(\zeta\) from a basis of its
+direct forms. For nonempty sets \(I\) of remaining gates,
+\begin{equation}\label{eq:slack}
+ v(I_0\cup I)-p_0>|I|.
+\end{equation}
+Failure would improve the deficiency or the tie-break.
+
+Modulo the \(\zeta\)-forms we may select one direct form from each
+remaining pair, all independent. Here is the argument even with weak
+inequalities. Induct on the family size, the empty and singleton cases
+being immediate. If a nonempty proper subfamily attains equality,
+first solve it and quotient by its span. The selected representatives
+span this subfamily, and adjoining it to any remaining set proves
+the quotient inequalities. Otherwise select a nonzero form in one pair
+and quotient by its line. Every remaining nonempty subfamily had at
+least one dimension to spare.
+
+Extend the selection to a basis of the direct span modulo \(\zeta\)
+by adjoining partners. Use the actual selected forms as coordinates.
+Write \(u\) for \(h\) double pairs, \(\xi\) for the \(c_0\) single
+coordinates, and \(f\) for free coordinates completing a basis of
+\(V^*\). Then \(t=j_0+h+c_0\), \(v=p_0+2h+c_0\).
+Setting \(W=\{\xi=\zeta=0\}\) gives \(\sigma=p_0+c_0\) and
+\eqref{eq:book}.
+
+\lead{The zero set}
+Let \(\mathcal U\) consist of all \((u,f)\) with each pair product
+zero. At \(\zeta=0\), the unselected direct partners have the form
+\(\lambda_i(u)+(M_0\xi)_i\). At every point satisfying
+\begin{equation}\label{eq:zeros}
+ \zeta=0,\quad (u,f)\in\mathcal U,\quad
+ \xi_i\big(\lambda_i(u)+(M_0\xi)_i\big)=0\quad(1\le i\le c_0)
+\end{equation}
+the assignment of zero to every gate solves the gate equations.
+Chronological evaluation is unique. This includes the raw constraints,
+so the points belong to \(\Omega\). At \(\xi=0\) they give \(\Omega'\),
+which contains all units of \(W\). On \(\Omega'\) the adjusted vector
+vanishes. Testing zero, each unit, and sums of any two units except
+partners determines all coefficients of its multilinear quadratic
+representative on \(W\) except those of the pair products.
+Polarisation gives \eqref{eq:pairs}.
+
+\lead{The remaining \(\zeta\) directions}
+Choose a basis of \(\zeta\)-values from the projection of \(\Omega\), which
+spans since \(\Omega\) spans. Propose that the gates outside \(I_0\) are zero.
+The gates in \(I_0\) can then be evaluated in order from \(\zeta\)
+alone, using zero for any earlier outside gate. At each chosen value the
+constraints in \(I_0\) vanish, since their operands depend directly on
+\(\zeta\) and the value has a valid lift.
+
+At each of these basis values the selected operands outside \(I_0\)
+are their coordinates plus shifts determined by the proposed earlier
+gate values. Add to \((u,\xi)\) the linear function of \(\zeta\)
+interpolating these shifts on the chosen basis. This invertible shear
+fixes \(W\) pointwise. In the new coordinates, at a chosen
+\(\zeta\)-value with \(\xi=0\) and \((u,f)\in\mathcal U\), the shifts
+cancel. Each outside double pair has zero product and each outside
+single has a zero selected operand. Thus the proposed values satisfy
+every equation, even when the two groups of gates interleave.
+All constraints vanish. Here \(Q\) is constant in \((u,f)\).
+Comparing its values at zero and the units of \(W\) on these sections
+and the section \(\zeta=0\) kills the polar between \(W\) and the
+new \(\zeta\)-directions. We require no linearity of the original shifts.
+
+\lead{The single coordinates}
+Call \(i\) exposed if \(\lambda_i\ne0\). Draw an arrow \(i\to j\)
+for \(i\ne j\) and \((M_0)_{ij}=1\). Every unexposed vertex reaches an
+exposed one. Otherwise the forms for the nonreaching set would lie
+modulo \(\zeta\) in the span of its own singles, violating
+\eqref{eq:slack}.
+
+At an exposed vertex take the unit pattern in \(\xi\). From any other
+vertex take a shortest path to exposure. Set its start bit to one and
+the off-path bits to zero. At each vertex before the last, solve
+\((M_0\xi)_i=0\) for the next path bit. Its coefficient is one, and
+an arrow to any later vertex would shorten the path. Loops and earlier
+bits are already assigned. Each pattern has its leading one at its
+start and other possible ones only at strictly smaller distances to
+exposure. The patterns therefore form a triangular basis. Each imposes
+at most one equation \(\lambda(u)=e\), \(\lambda\ne0\), in \eqref{eq:zeros}.
+
+For such a pattern \(\xi_0\), the affine vector function
+\(Q(u,f,\xi_0,0)+Q(u,f,0,0)\) vanishes on that section of \(\mathcal U\).
+With no equation the section spans affinely. If \(\lambda\) meets one
+pair, both right sides are attainable and all other coordinates vary
+with full affine span, so the linear parts are supported on that pair.
+If it meets at least two pairs, the section spans its whole hyperplane
+affinely. For \(e=0\) use off-support units and sums of support units
+from distinct pairs. The latter span the even-weight subspace on the
+support, since the complete multipartite graph is connected. For
+\(e=1\) the support units give these differences, and one can toggle
+each outside bit using a support unit in another pair. The linear parts
+then lie in the line generated by \(\lambda\).
+
+Order the basis by the units of \(W\), the single patterns and the
+shifted \(\zeta\)-directions. In this order each scalar polar has the form
+\[
+ \begin{pmatrix}
+  \mathcal P & L & 0\\
+  L^T & * & *\\
+  0 & * & *
+ \end{pmatrix},\qquad
+ \mathcal P=\bigoplus_{i=1}^h
+ \begin{pmatrix}0&d_i(q)\\d_i(q)&0\end{pmatrix}\oplus 0_f .
+\]
+Each column of \(L\), as the mask varies, has the property just
+proved. The pair terms can be extended using the coordinate projections
+onto \(W\). Subtracting them then changes only \(\mathcal P\).
+Blocks marked by stars are not needed on \(W\times V\).
+
+These patterns, the chosen \(\zeta\)-directions and the coordinate units
+of \(W\) form \(\B\). Units of \(W\) have the asserted property by
+\eqref{eq:pairs}. To obtain \eqref{eq:rank}, expand in the second
+argument in this basis. Each pair costs at most two simple tensors,
+each single pattern at most two by the row rank just proved, and the
+free and \(\zeta\)-directions cost zero. Thus \(2h+2c_0\le4t\)
+suffices for the claimed estimate.
+\end{proof}
+
+Both provisions about the promise matter. The zero set of the three
+products \(xy,yz,zx\) spans the three-dimensional input space and makes
+\(xy\) identically zero there. Ignoring the constraint gates would
+incorrectly force its ambient polar to vanish. Without spanning, the
+promise \(z^2=0\) similarly kills all \(zx_i\). With just that constraint,
+the construction gives \(W=\{z=0\}\), yet the vector polar on
+\(W\times V\) has rank at least the number of \(x_i\), by fixing the
+second argument to the \(z\)-unit.
+
+\subsection{Enlarging a matrix space}\label{ss:enlarge}
+The next lemma is needed only for the two transfer theorems. Write
+\(\M_c(P)\) for matrices of width \(c\) with columns in \(P\).
+
+\begin{lemma}[Enlargement]\label{lem:enlarge}
+Let \(n\ge2,\ 1\le r,c\le n,\ 0<\eta\le1\) and
+\(U\le\F^{r\times c}\). There is \(P\le\F^r\) such that, with
+\(Z=U\cap\M_c(P)\) and \(k_\eta=\ceil{3/\eta}\),
+\begin{equation}\label{eq:enlarge}
+ \dim U-\dim Z\le\eta nr,\qquad
+ \M_c(P)=\sum_{i=1}^{k_\eta} ZD_i
+\end{equation}
+for fixed \(c\times c\) matrices \(D_i\). The summands can be chosen
+linearly in the target matrix.
+\end{lemma}
+\begin{proof}
+Maximise \(\dim(U\cap\M_c(P))-\eta n\dim P\).
+Comparing with \(\F^r\) gives the dimension bound. In coordinates on
+\(P\), comparison with \(\ker L\) for a map \(L\) of rank \(j\) on
+column vectors gives
+\[
+ \dim LZ=\dim Z-\dim(U\cap\M_c(\ker L))\ge\eta nj.
+\]
+For a nonzero test matrix \(H\) of rank \(j\) in these coordinates,
+a uniform binary \(c\times c\) matrix \(D\) satisfies
+\[
+ \Pr[\pair H{AD}=0\text{ for all }A\in Z]
+ =2^{-\dim(H^TZ)}\le2^{-\eta nj}.
+\]
+The equations on \(D\) have coefficient matrices \((H^TA)^T\).
+By rank factorisation there are at most \(2^{2nj}\) tests of rank \(j\).
+For independent multipliers the probability of any common nonzero
+annihilator is at most
+\(\sum_{j\ge1}2^{(2-k_\eta\eta)nj}\le\sum_{j\ge1}2^{-nj}<1\).
+The zero space is immediate. A linear right inverse of the surjection
+\(Z^{k_\eta}\to\M_c(P)\), \((A_i)\mapsto\sum_i A_iD_i\), finishes the proof.
+\end{proof}
+
+\section{A bound without a rank hypothesis}\label{sec:uncond}
+Apply Lemma~\ref{lem:zero} at a cut of the original circuit to \(F_S\),
+the vector of \(q_C\) for a basis of \(S\). Put \(T=W^\perp\).
+For \(b_0\in\B\), let \(H_{b_0}=\{B_{q_C}(b_0,-):C\in S\}\).
+The kernel of restriction of these forms to \(W\) is \(H_{b_0}\cap T\).
+Hence
+\begin{equation}\label{eq:local}
+ \dim((T+H_{b_0})/T)\le2 .
+\end{equation}
+We first spend this bound on a single sample of directions. We then
+use the stronger assertion about support on one pair.
+
+\subsection{A fixed sequence of deletions}\label{ss:delete}
+At a stage the surviving masks \(S'\le S\) have unique expressions
+\(C=JDK^T\), with \(J,K\) of full column ranks \(r,c\), respectively,
+and \(D\) in a subspace \(\D\le\F^{r\times c}\).
+Initially \(J=K=I_n\). The map
+\[
+ \pi(A,B)=(J^TA,BK),\qquad
+ V'=\F^{r\times n}\oplus\F^{n\times c},\qquad W'=\pi W
+\]
+is onto \(V'\) on all inputs, and
+\(\pair C{AB}=\pair D{(J^TA)(BK)}\). By injectivity of the dual map,
+\begin{equation}\label{eq:dual}
+ \sigma'=\cod_{V'}W'=\dim(T\cap\im\pi^*).
+\end{equation}
+The dual images decrease by inclusion.
+
+While \(\D\ne0\), minimise over both nonzero row and column tests,
+\[
+ \Delta=\min\left\{
+ \min_{u\ne0}\dim\{u^TD:D\in\D\},\
+ \min_{w\ne0}\dim\{Dw:D\in\D\}\right\}.
+\]
+Impose \(u^TD=0\) or \(Dw=0\) for a minimiser. This removes precisely
+\(\Delta\) mask dimensions and one outer direction. For example, write
+\(D=L D_{\rm new}\) in the row case, with \(L\) a basis matrix of
+\(\ker u^T\), and replace \(J\) by \(JL\). The column case uses the
+transpose. Zero-cost steps are allowed. There are at most \(2n\)
+deletions and the costs sum to \(d\). Fix all ties and basis choices
+in advance. The entire sequence depends on the masks alone and is
+independent of the sample below.
+
+\subsection{One sample for all stages}\label{ss:sample}
+Set \(\delta=n^{-1/8}\), \(M=\ceil{n^{3/2}}\). Count a step if
+\(\Delta\ge\delta n\).
+\begin{lemma}\label{lem:sample}
+For all sufficiently large \(n\), at every stage including termination,
+if \(i\) counted steps have occurred then
+\begin{equation}\label{eq:pay}
+ i(1-\delta)n+\sigma'\le\sigma+2M .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Represent a dual input by coefficient matrices \((F,G)\). At a row
+deletion extend the test to \(\lambda^T J=u^T\). On \(\im\pi^*\),
+which consists of pairs \((JF_0,G_0K^T)\), the map
+\((F,G)\mapsto\lambda^TF\) has kernel exactly the next dual image.
+For a column deletion use \(G\mu\) with \(K^T\mu=w\).
+
+For \(b_0=(P,Q)\), the row \(B_{q_C}(b_0,-)\) has coefficients
+\((CQ^T,P^TC)\). For \(C\in S'\) these lie in the current dual image,
+so all earlier deletion tests annihilate them. The row test, transposed,
+ranges over \(QE\), with \(E=\{C^T\lambda:C\in S'\}\).
+The column test ranges over \(P^TE\), with \(E=\{C\mu:C\in S'\}\).
+In either case \(\dim E=\Delta\) by the full column ranks of \(J,K\).
+
+Draw \(M\) independent uniform members of \(\B\) with replacement.
+For one fixed counted step let \(Z\) be the span of the test values
+from draws so far. While \(\dim Z<(1-\delta)n\), the map
+\[
+ (P,Q)\longmapsto (Q|_E\bmod Z)\in\operatorname{Hom}(E,\F^n/Z)
+\]
+is onto by lifting and extending a linear map, and has rank
+\(\Delta(n-\dim Z)\ge\delta^2N\). The same holds with \(P^T\).
+The images of the \(2N\) basis vectors span this image. Since a list
+of fewer than \(\delta^2N\) nonzero vectors cannot span it, the next
+draw increases \(\dim Z\) with conditional probability at least
+\(p_0=\delta^2/2\).
+
+Count each increase and all draws after reaching the threshold as
+successes. For the total \(L_0\), conditioning successively gives
+\(\E 2^{-L_0}\le(1-p_0/2)^M\), since each conditional multiplier
+is at most \(1-p_0/2\). Failure implies \(L_0<n\), so its probability
+is bounded by
+\[
+ 2^n(1-p_0/2)^M\le \exp(n\log 2-n^{5/4}/4)=o(1/n).
+\]
+A union bound over the fixed sequence gives a single sample working
+for every counted step.
+
+Let \(H\) be the sum of the sampled \(H_{b_0}\). By \eqref{eq:local},
+\(\dim(T+H)\le\sigma+2M\). At each counted step choose representatives
+in \(H\) from the then surviving masks with at least \((1-\delta)n\)
+independent test values. For any prefix their union is independent
+modulo the dual image at the end of that prefix. Indeed, in a relation
+take the earliest involved step. Its test kills the final dual image
+and every later representative. Independence at that step rules out
+the relation. Adjoin a basis of \(T\cap\im\pi^*\) at the end.
+Equation~\eqref{eq:dual} now gives \eqref{eq:pay}.
+\end{proof}
+
+\subsection{Several masks and their common radical}\label{ss:masks}
+At a nonzero stage put
+\[
+ m=\max(r,c)/n,\quad \ell=\min(r,c)/n,\quad L=m+\ell,\quad
+ \rho=\Delta/n,\quad s=\sigma'/N .
+\]
+Notice \(\rho\le\ell\) by considering both kinds of tests. For an
+integer \(k\ge1\) set \(q=2^{-k},\ p=1-q\), and
+\(\beta_1=0,\ \beta_k=q\) for \(k\ge2\). Let \(y_+=\max(y,0)\).
+
+\begin{lemma}\label{lem:radical}
+At this stage,
+\begin{equation}\label{eq:radical}
+ \min(m,k\rho)+\min(\ell,k\rho)
+ \le pL+s-\beta_k(m-\ell-s)_+ +2/n .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Draw independent uniform \(D_1,\ldots,D_k\) in \(\D\), allowing zero.
+Let \(F_0\) be the codimension in \(V'\) of the common radical of their
+polars. By \eqref{eq:polar} it equals \(n\) times the sum of their
+collective column and row span dimensions. For example, each of the
+\(n\) columns of the first input direction must annihilate the whole
+column span.
+
+If the collective column span has codimension \(e\) in \(\F^r\), count
+annihilating vectors to obtain
+\[
+ \E 2^e=1+\sum_{u\ne0}\Pr[u^TD_i=0\text{ for all }i]
+ \le 1+2^{r-k\Delta}.
+\]
+Here each nonzero \(u\) gives at least \(\Delta\) independent
+conditions on one mask. Jensen's inequality gives
+\(2^{\E e}\le\E 2^e\), whence
+\(\E e\le (r-k\Delta)_++1\). The row version uses \(c\).
+Thus \(\E F_0/N\) is at least the left side of \eqref{eq:radical}
+minus \(2/n\).
+
+\lead{Pairs that survive projection}
+Call a pair active if its label from \eqref{eq:pairs} is nonzero on
+\(S'\). Denote their number by \(h_1\). The common radical on \(W\)
+for \(S'\) consists of free coordinates and inactive pairs. Testing
+against the two units of any active pair with a mask turning on its
+label proves the reverse inclusion. As \(\ker(\pi|_W)\) is contained
+in this radical, the active pairs remain a direct summand of \(W'\).
+In fact, if a sum of active coordinates and a radical vector maps
+to zero, the sum lies in the radical and all its active coordinates
+are zero. Hence quotienting cannot identify an active direction
+with the image of a radical vector. The residual summand has dimension
+\(f_0=LN-\sigma'-2h_1\).
+
+For a basis of \(\D\) take its generic linear combination over the
+rational function field in independent indeterminates. Every active
+label is then nonzero simultaneously. Its polar has rank \(2h_1\)
+on \(W'\) and rank at most \(2n\min(r,c)\) on \(V'\), by the two
+off-diagonal blocks in \eqref{eq:polar}. Thus \(h_1\le\ell N\)
+and \(f_0/N\ge(m-\ell-s)_+\). This extension concerns matrices
+of linear forms in mask coefficients only. No circuit is evaluated
+over an extension field.
+
+Complete \(W'\) to \(V'\) with \(\sigma'\) vectors from \(\pi\B\).
+Against \(W'\), each complementary vector gives a row space of dimension
+at most one, or a two-dimensional space supported on one active pair
+or on the residual summand alone. Indeed pullback from \(W'\) to
+\(W\) is injective on linear forms. A row formerly supported on a
+single pair vanishes on the images of all the other pairs and free
+coordinates. A label that becomes inactive can still leave two
+independent complementary tests.
+
+\lead{Counting the remaining tests}
+Restrict the direction being tested to \(W'\) at cost at most
+\(\sigma'\) in codimension, then test it against \(W'\). Each
+active pair is detected with probability \(p\), giving expected
+codimension \(2ph_1\). Detection forces \emph{both} coordinates of
+that pair to vanish, so a complementary test supported there adds
+nothing afterwards.
+
+A complementary vector with row rank at most one contributes at most
+one dimension, with probability at most \(p\). A rank-two vector
+supported on an active pair contributes only if the pair was missed,
+so its expectation is at most \(\min(k,2)q\le p\). This is equality
+in the last comparison for \(k=1\), and for \(k\ge2\) use \(2q\le1-q\).
+No independence of labels, or of the tests and detection events, is used.
+
+Suppose \(b_1\) complementary vectors have rank two on the residual
+summand alone. For each such vector the sampled rows are \(k\)
+uniform independent draws from its two-dimensional image. In a basis,
+each column of their \(k\times2\) matrix is nonzero with probability
+\(p\). Its expected rank is at most \(2p\). Together they cost at
+most \(\min(f_0,2pb_1)\le f_0/2+pb_1\) in expectation. Summing,
+\[
+ \E F_0\le\sigma'+2ph_1+p(\sigma'-b_1)+f_0/2+pb_1
+ =\sigma'+pLN-(p-1/2)f_0 .
+\]
+Now \(p-1/2=0\) for \(k=1\), and \(p-1/2\ge q\) for \(k\ge2\).
+Comparison with the lower estimate proves \eqref{eq:radical}.
+\end{proof}
+
+\subsection{From one deletion to an integral}\label{ss:integrate}
+For \(j\ge1\), write \(q_j=2^{-j}\) and set
+\begin{align}
+ b_j(s)&=\frac1j\min\left\{1,(2^j-\tfrac12)s,
+ \max\left(1-q_j+\tfrac s2,\ 1-2q_j+(1+q_j)s\right)\right\},
+ \label{eq:bj}\\
+ B_\nu(s)&=\max\{1/(\nu+1),b_1(s),\ldots,b_\nu(s)\},
+ \qquad \nu\in\{3,10\}.\label{eq:Bt}
+\end{align}
+Here \(\nu\) is the number of retained terms.
+Both envelopes are continuous, nondecreasing and bounded by one on
+\([0,\infty)\). We show \(\rho\le B_\nu(s)+4096/n\) for either choice.
+
+For \(\rho>0\) put \(j=\floor{m/\rho}\ge1\).
+If \(j>\nu\) use \(\rho\le 1/(\nu+1)\). Otherwise put \(q=q_j,\ p=1-q\).
+Since \((j+1)\rho>m\), applying \eqref{eq:radical} with \(k=j+1\)
+and moving terms gives
+\begin{equation}\label{eq:jplus}
+ \max(L,2m-s)=L+(m-\ell-s)_+\le (2/q)s+4/(qn).
+\end{equation}
+For \(k=j\) distinguish two cases.
+\begin{itemize}
+\item If \(\ell\ge j\rho\), then \(2j\rho\le pL+s+2/n\).
+Using \eqref{eq:jplus} and \(L\le2\) separately gives
+\[
+ j\rho\le (1/q-1/2)s+(2p/q+1)/n,\qquad
+ j\rho\le 1-q+s/2+1/n .
+\]
+\item If \(\ell<j\rho\), then \(j\ge2\) because \(\rho\le\ell\).
+Now \(j\rho+\ell\le L+s-q\max(L,2m-s)+2/n\), so
+\(j\rho\le(1-2q)m+(1+q)s+2/n\).
+Substitute \(m\le(1/q+1/2)s+2/(qn)\) from \eqref{eq:jplus},
+and separately \(m\le1\), to get
+\[
+ j\rho\le(1/q-1/2)s+(2/q-2)/n,\qquad
+ j\rho\le 1-2q+(1+q)s+2/n .
+\]
+\end{itemize}
+Since \(j\rho\le1\), \(q\ge2^{-10}\), these estimates give the
+asserted envelope, also immediate for \(\rho=0\).
+
+Take an optimal circuit and the cut \(d=\floor{xN}\), with fixed
+\(0<x<1\). Set \(s_*=\sigma/N\) and
+\(\epsilon_n=2\delta+2M/N\). At counted step \(i\), numbered from
+zero, Lemma~\ref{lem:sample} and \(i\le2n\) give
+\(s\le s_*-i/n+\epsilon_n\). At termination the number \(I\)
+of counted steps satisfies \(I/n\le s_*+\epsilon_n\).
+The other steps cost at most \(2\delta N\) in total. Therefore
+\begin{align}
+ \frac dN
+ &\le 2\delta+\frac1n\sum_{i=0}^{I-1}
+ B_\nu(s_*+\epsilon_n-i/n)+8192/n \notag\\
+ &\le \int_0^{s_*}B_\nu(y)\,dy+2\delta+\epsilon_n+8193/n.
+ \label{eq:integrate}
+\end{align}
+Indeed the right endpoints cover the interval
+\([s_*+\epsilon_n-I/n,s_*+\epsilon_n]\) in steps of \(1/n\).
+Monotonicity bounds the difference between upper and lower sums by
+\(1/n\). Extending down to zero can only increase the integral, and
+the upper extension costs at most \(\epsilon_n\).
+
+Whenever \(\int_0^{1/3}B_\nu(y)\,dy<x\), we have
+\(\liminf s_*>1/3\). Otherwise compactness of \([0,2]\) gives a
+subsequence tending to a value at most \(1/3\), contradicting
+\eqref{eq:integrate} by continuity. Equations \eqref{eq:cut} and
+\eqref{eq:book} give
+\begin{equation}\label{eq:gain}
+ \frac{G(n)}N\ge 2+\frac{s_*}{2}-\frac dN-\frac2n .
+\end{equation}
+
+\subsection{Six intervals first, then ten terms}\label{ss:finish}
+\begin{proof}[Proof of Theorem~\ref{thm:uncond}]
+For \(\nu=3\), \(b_1(y)=3y/2\) on \([0,1/3]\).
+Up to \(y=1/3\), \(b_2(y)\) is the smaller of
+\(7y/4\) and \(3/8+y/4\), since the two lines inside its maximum
+cross at \(1/3\). For \(b_3\) the corresponding crossing is \(1/5\).
+Up to \(1/5\) take the smaller of \(5y/2\) and \(7/24+y/6\).
+Thereafter \(b_3\le1/3\le b_2\). Comparing these lines with \(1/4\)
+selects the following pieces, indexed by right endpoints.
+\[
+\begin{array}{c|cccccc}
+ u&1/10&1/8&7/38&1/4&3/10&1/3\\ \hline
+ B_3(y)&1/4&5y/2&7/24+y/6&7y/4&3/8+y/4&3y/2
+\end{array}
+\]
+The trapezoid areas sum to \(4153/36480\)
+(Table~\ref{tab:short}). Take \(x\) above this integral and let it decrease to the integral
+after taking the lower limit in \eqref{eq:gain}. This gives
+\[
+ \liminf G(n)/N\ge 2+1/6-4153/36480
+ =2+1927/36480>2.0528 .
+\]
+For \(\nu=10\) choose \(x=131/1200\). Table~\ref{tab:long} gives
+\[
+ \int_0^{1/3} B_{10}(y)\,dy
+ =\frac{6277154249647227947246168399223}{57503522560356052527646527979520}
+ <\frac{131}{1200}.
+\]
+The margin is about \(5.45\cdot10^{-6}\). The comparison is an exact
+integer cross multiplication. Now \eqref{eq:gain} gives
+\(\liminf G(n)/N\ge2+1/6-131/1200=2+23/400\).
+\end{proof}
+
+\section{Transfer by one restriction}\label{sec:square}
+Return to a cut on the full input space. Instead of counting individual
+pairs we use the rank estimate \eqref{eq:rank}.
+
+\subsection{Two projected inputs}
+Set \(U_X=\pi_XW,\ U_Y=\pi_YW\), with codimensions \(p_X,p_Y\).
+Their annihilators identify with \(T\cap X^*\) and \(T\cap Y^*\).
+The two pure dual spaces meet trivially. Hence
+\begin{equation}\label{eq:cod}
+ p_X+p_Y\le\sigma\le2(g-2N+d)+4n .
+\end{equation}
+Lift \(A\in U_X\) linearly to \((A,LA)\in W\). For every \(B\),
+\[
+ F_S(A,B)=B_{F_S}((A,LA),(0,B)).
+\]
+The two pure \(Y\)-components do not interact. Thus
+\(F_S|_{U_X\times Y}\) has bilinear rank at most \(4t\).
+Exchanging sides gives the same for \(F_S|_{X\times U_Y}\).
+These are separate algorithms. Intersecting \(W\) with the pure
+inputs could charge a mixed constraint twice. The lift avoids this,
+and evaluation on basis pairs gives formal bilinear identities.
+
+\subsection{Two enlargements and a rectangle}\label{ss:twice}
+We give the argument with parameter \(\eta\in(0,1]\) so it can be
+used again. Apply Lemma~\ref{lem:enlarge} to \(U_X\) with \(r=c=n\).
+Write \(J\) for a basis matrix of the resulting space \(P\), with
+\(r_X=\dim P\). Then
+\[
+ \cod_{U_X}(U_X\cap\M_n(P))\le\eta N,\qquad
+ r_X\ge n-p_X/n-\eta n .
+\]
+Write \(JA'=\sum_i A_iD_i\) with \(A_i\in U_X\) chosen linearly in
+the \(r_X\times n\) input \(A'\). For each \(C\in S\),
+\[
+ \pair{J^TC}{A'B}=\sum_i\pair C{A_i(D_iB)} .
+\]
+Thus a basis of the mask space \(S_X=J^TS\) costs at most
+\(4tk_\eta\) products in total, using linear output combinations.
+
+Suppose \(\dim S_X>2\eta N\). In particular \(r_X>0\).
+Apply Lemma~\ref{lem:enlarge} to \(S_X\), now of shape \(r_X\times n\).
+The new column space \(P'\) has dimension \(u>\eta n\), since
+\(nu\ge\dim S_X-\eta n r_X>\eta N\). Its whole mask space is
+spanned by \(C_iE_i\) with \(C_i\in S_X\) and fixed multipliers
+\(E_i\). The identity
+\[
+ \pair{C_iE_i}{A'B}=\pair{C_i}{A'(BE_i^T)}
+\]
+shows that the same \(k_\eta\) copies of the preceding algorithm
+serve \emph{all} enlarged masks, at a total cost at most \(4tk_\eta^2\).
+For a basis matrix \(J'\) of \(P'\), masks \(J'H\) recover every entry
+of \((J'^TA')B\). The map \(J'^T\) is onto, so a linear section realises
+an arbitrary \(u\times n\) left input. Partitioning the full left
+input into row blocks and padding the last gives
+\begin{equation}\label{eq:block}
+ R(n)\le\ceil{n/u}\,4tk_\eta^2
+ \le (2/\eta)4t(4/\eta)^2 .
+\end{equation}
+
+\begin{proof}[Proof of Theorem~\ref{thm:square}]
+Take \(g=G(n)\). If \(g>(9/4)N\) there is nothing to prove.
+Otherwise use \(\eta=\eps\). Equation~\eqref{eq:block} would give
+\(R(n)\le288\eps^{-3}N\), since \(4t\le9N\).
+Under the premise of \eqref{eq:finite} it follows that
+\(\dim J^TS\le2\eps N\).
+Apply the same argument to \(B^TA^T\), the masks \(C^T\) and the
+restricted left input \(U_Y^T\). We get a basis matrix \(K\) of a
+space of dimension \(r_Y\ge n-p_Y/n-\eps n\) with
+\(\dim SK\le2\eps N\).
+
+The simultaneous kernel in \(S\) of \(C\mapsto J^TC\) and
+\(C\mapsto CK\) has dimension at least \(d-4\eps N\).
+Its columns belong to \(\ker J^T\) and its transposed rows to
+\(\ker K^T\). Choosing bases of the two kernels places the masks in
+a rectangle, giving
+\begin{equation}\label{eq:rect}
+ d-4\eps N\le(n-r_X)(n-r_Y)
+ \le(p_X/n+\eps n)(p_Y/n+\eps n).
+\end{equation}
+Choose \(d=\ceil{(1/4+4\eps)N}\le N\).
+The arithmetic--geometric mean inequality gives
+\(p_X+p_Y\ge(1-2\eps)N\). From \eqref{eq:cod},
+\[
+ g\ge2N-d+(1/2-\eps)N-2n
+ \ge(9/4-5\eps)N-2n-1 .
+\]
+This proves \eqref{eq:finite}. If \(R(n)/N\to\infty\), its premise
+holds eventually for each fixed \(\eps\). Take the lower limit first
+and then let \(\eps\downarrow0\).
+\end{proof}
+The choice of cut maximises \(\sqrt{x}-x=1/4-(\sqrt{x}-1/2)^2\),
+the gain from \eqref{eq:rect} at limiting cut fraction \(x\).
+This accounts for \(9/4\) without using a numerical exponent as input.
+
+\clearpage
+\section{The second restriction}\label{sec:iter}
+Assume \(R(n)/N\to\infty\). If the lower limit of \(G(n)/N\) is finite,
+work along a sequence approaching it, with \(g=G(n)\le C_g N\) for
+a fixed \(C_g\). An infinite lower limit needs no proof.
+In this section a product of rank \(O(N)\) has one uniform constant
+along the sequence. Put
+\[
+ \eta=(N/R(n))^{1/10},\qquad k_\eta=\ceil{3/\eta}.
+\]
+Eventually \(0<\eta\le1\), and \(k_\eta^2N/\eta\le16\eta^7 R(n)=o(R(n))\).
+
+\subsection{A rectangular product with two restricted inputs}\label{ss:minor}
+We need the following consequence of enlargement for a full rectangular
+output.
+\begin{lemma}\label{lem:inner}
+Suppose \(\alpha n\le r,c\le n\) for some \(\alpha>0\), and let
+\(U_L\le\F^{r\times n}\), \(U_R\le\F^{n\times c}\).
+If their product has bilinear rank at most \(C_0N\) for a fixed \(C_0\),
+then
+\begin{equation}\label{eq:inner}
+ \frac{\dim U_L}{r}+\frac{\dim U_R}{c}\le n+o(n).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Apply Lemma~\ref{lem:enlarge} to \(U_L^T\) and \(U_R\). Their
+column spaces after enlargement, \(P_L,P_R\le\F^n\), satisfy
+\[
+ \dim P_L\ge \frac{\dim U_L-\eta N}{r},\qquad
+ \dim P_R\ge \frac{\dim U_R-\eta N}{c}.
+\]
+After transposing back on the left, arbitrary matrices with rows in
+\(P_L\) and columns in \(P_R\), respectively, have expressions
+\(A=\sum_i D_i^TA_i,\ B=\sum_j B_j E_j\), with
+\(D_i\) of size \(r\times r\), \(E_j\) of size \(c\times c\),
+and \(A_i\in U_L,\ B_j\in U_R\) depending linearly on their inputs.
+The product is \(\sum_{i,j}D_i^T(A_iB_j)E_j\). Its rank is at most
+\(C_0k_\eta^2N\), since both outer multiplications act on the outputs.
+
+If \eqref{eq:inner} fails, on a subsequence the left side exceeds
+\(n+\theta n\) for a fixed \(\theta>0\).
+For \(2\eta/\alpha\le\theta/2\) we get
+\(\dim P_L+\dim P_R\ge n+\theta n/2\).
+The dot pairing on \(P_L\times P_R\) has left kernel
+\(P_L\cap P_R^\perp\) of dimension at most \(n-\dim P_R\).
+Thus its rank \(u\) is at least \(\theta n/2\).
+In bases of these spaces choose a nonsingular \(u\times u\) minor.
+Let \(L_0,H_0\in\F^{n\times u}\) be its chosen basis columns, so
+\(D_0=L_0^TH_0\) is invertible. For arbitrary inputs
+\(A_0\in\F^{r\times u}, B_0\in\F^{u\times c}\) take
+\[
+ A=A_0D_0^{-1}L_0^T,\qquad B=H_0B_0 .
+\]
+These have the required rows and columns, and \(AB=A_0B_0\).
+
+Partition the full product into row blocks of length \(r\), inner
+blocks of length \(u\) and column blocks of length \(c\). Pad last
+blocks by zeros and sum the partial products over inner blocks.
+The number of copies of this rectangular algorithm is at most
+\[
+ \ceil{n/r}\ceil{n/u}\ceil{n/c}
+ \le\ceil{1/\alpha}^{\,2}\ceil{2/\theta}.
+\]
+Consequently \(R(n)\le\ceil{1/\alpha}^{\,2}\ceil{2/\theta}
+ C_0 k_\eta^2N=o(R(n))\), a contradiction.
+\end{proof}
+
+\subsection{Where the prefix vanishes}\label{ss:span}
+Choose \(d=\floor{xN}\) for fixed \(0<x<1\). Use \(W\), \(\sigma\),
+\(h\) and \(\Omega'\) from Lemma~\ref{lem:zero} for \(F_S\).
+Section~\ref{ss:twice} applies with the present \(\eta\).
+Equation~\eqref{eq:block} is impossible for all sufficiently large
+\(n\), since its right side is at most \(128C_gN/\eta^3=o(R(n))\).
+For \(J,K\) of column ranks \(r,c\), this gives
+\begin{align}
+ &\dim J^TS,\ \dim SK\le 2\eta N,\qquad
+ d\le(n-r)(n-c)+4\eta N,\label{eq:rect2}\\
+ &Z=\M_n(\im J)\oplus \M_n(\im K)^T,\quad
+ W_0=W\cap Z,\qquad \cod_W W_0\le2\eta N .\label{eq:W0}
+\end{align}
+The last inequality follows by projecting \(W\) to each of \(U_X,U_Y\)
+and adding the two codimension losses of \eqref{eq:enlarge}.
+On \(Z\), write the inputs uniquely as \(JA',B'K^T\) with
+\(A'\) of shape \(r\times n\) and \(B'\) of shape \(n\times c\).
+The output \(JA'B'K^T\) determines \(A'B'\) by linear maps.
+
+Set \(V_2=\Span(\Omega'\cap W_0)\) and \(w=\dim V_2\). The two subspaces
+of \(W\) obtained by setting respectively all first pair bits to zero,
+and all second pair bits and free bits to zero, lie in \(\Omega'\) and sum
+directly to \(W\). Intersecting each with \(W_0\) costs at most
+\(\cod_W W_0\) dimensions. Hence
+\begin{equation}\label{eq:span}
+ 2N-\sigma-4\eta N\le w\le2N-\sigma .
+\end{equation}
+On \(V_2\) the same \(h\) pair equations cut out exactly \(\Omega'\cap W_0\),
+since \(\Omega'\cap W_0\subseteq V_2\subseteq W_0\).
+They may become dependent. Their common zeros span \(V_2\), as needed.
+
+\subsection{Bypassing later gates}\label{ss:bypass}
+On this promise set the entire old prefix to zero and install the
+\(h\) restricted pair products as constraints. Of the remaining gates
+mark the \(N-d\) that exposed a new independent mask in the original
+order. Choose one such mask \(C_i\) for each marked gate \(i\).
+In the original circuit we have
+\[
+ q_{C_i}=\text{gate}_i+L_i
+\]
+where \(L_i\) is affine in the inputs and strictly earlier signals.
+
+Proceed chronologically, retaining all unmarked gates. The mask on
+\(Z\) is \(J^TC_i K\). Keep the gate if this mask is independent of
+earlier marked masks on \(Z\). Otherwise express that matrix as
+a linear combination of the earlier ones. Their readouts give the
+same combination for \(q_{C_i}\) on \(Z\). Substitute that combination
+plus \(L_i\) for the gate. By induction the earlier signals and marked
+readouts are already available on the promise, including those obtained
+by substitution. Thus there is no later dependency. The test uses
+linear dependence on \(Z\), without assuming that masks are independent
+as functions on the promise.
+
+There are at most \(rc\) retained marked gates. After renormalising
+the ordinary gates, the total count including constraints is
+\begin{equation}\label{eq:bypass}
+ t_2\le h+g-t-(N-d)+rc\le g-N+d+rc-\sigma ,
+\end{equation}
+by \eqref{eq:book}. The list computes \(A'B'\) on the promise.
+Apply Lemma~\ref{lem:zero} to this whole list on \(V_2\). Since the
+new codimension is at most \(t_2\), it gives \(U\le V_2\) with
+\begin{equation}\label{eq:second}
+ \dim U\ge w-t_2,\qquad
+ \rank_{\rm tensor}(B_{A'B'}|_{U\times V_2})\le4t_2=O(N).
+\end{equation}
+The conclusion is a bilinear identity on linear spaces. Only the
+hypothesis about the circuit was restricted to valid inputs.
+
+\subsection{Mixed input spaces}\label{ss:mixed}
+Transpose and interchange the two inputs when necessary to arrange
+\(r\ge c\). Pass to a subsequence on which
+\[
+ g/N\to2+\gamma,\quad \sigma/N\to\tau,\quad
+ r/n\to m=1-a,\quad c/n\to\ell=1-b .
+\]
+All normalised dimensions are bounded. From \eqref{eq:rect2},
+\eqref{eq:span}, \(V_2\subseteq Z\), \eqref{eq:book} and
+\eqref{eq:cut} we obtain
+\begin{equation}\label{eq:constraints}
+ ab\ge x,\qquad a+b\le\tau\le\min\{2,2(\gamma+x)\}.
+\end{equation}
+For \(\ell=0\), \(b=1\) and \(a\ge x\), so \(\gamma\ge(1-x)/2\).
+Otherwise \(r,c\) are both bounded below by a fixed positive multiple
+of \(n\). Write \(z=m/\ell\ge1\).
+
+Identify \(Z=X_2\oplus Y_2\) in the rectangular coordinates, with
+dimensions \(rn,cn\). Put \(E=(r+c)n-w\) and
+\(d_X=rn-\dim\pi_X V_2\). The kernel of this projection has dimension
+\(cn-(E-d_X)\). Lift the first argument of \eqref{eq:second} from
+\(\pi_X U\) to \(U\), and take the second in \(V_2\cap Y_2\).
+Only the product of those two components survives. By
+\eqref{eq:inner},
+\[
+ \dim\pi_X U\le(r/c)(E-d_X)+o(N).
+\]
+Now take a pure first argument in \(U\cap Y_2\) and lift the second
+from \(\pi_X V_2\). The product on \(\pi_X V_2\times(U\cap Y_2)\)
+has rank \(O(N)\), so \eqref{eq:inner} gives
+\(\dim(U\cap Y_2)\le(c/r)d_X+o(N)\).
+Adding image and kernel, using \((c/r-r/c)d_X\le0\), yields
+\(\dim U\le zE+o(N)\). This counts a mixed constraint only once.
+Since \(E/N\to\tau-a-b\), the lower bound \(w-t_2\) in
+\eqref{eq:second} and \eqref{eq:bypass} give
+\begin{equation}\label{eq:scalar}
+ 1-\gamma-x-m\ell\le z(\tau-a-b)\le z(2\gamma+2x-a-b).
+\end{equation}
+
+\subsection{Optimising the cut}\label{ss:optimise}
+\begin{proof}[Proof of Theorem~\ref{thm:iter}]
+Set \(x=x_*=(23-9\sqrt3)/32\). If \(\ell=0\) the bound
+\((1-x_*)/2>C_*\) suffices. Otherwise substitute \(m=z\ell\)
+in \eqref{eq:scalar} and divide by \(1+2z\) to get
+\[
+ \gamma\ge 1-x-\frac{z\ell(\ell+1+z)}{1+2z}.
+\]
+At fixed \(z\) this decreases with \(\ell\). We may weaken the bound by
+increasing \(\ell\) up to the point \((1-z\ell)(1-\ell)=x\),
+which exists between the current \(\ell\) and \(1/z\).
+At that point \(b=x/a,\ x\le a\le\sqrt x<1/2\). Substitution gives
+\begin{equation}\label{eq:boundary}
+ \gamma\ge \frac{(2-a-b)(a+b-2x)}{3-2a-b}.
+\end{equation}
+For \(x=x_*\), subtracting \(C_*\) from the right side and
+factoring gives
+\[
+ \frac{(a-(5-\sqrt3)/8)^2\,Q(a)}{a(2a^2-3a+x_*)},
+ \qquad Q(a)=a^2-\frac{35+\sqrt3}{16}a+\frac{19}{16}-\frac{\sqrt3}{2}.
+\]
+The denominator is negative since \(2a^2-3a+x_*\le2a(a-1)<0\).
+The derivative \(Q'(a)=2a-(35+\sqrt3)/16\) is negative up to \(1/2\),
+and \(Q(x_*)<0\) by substitution (Appendix~\ref{app:numbers}).
+The difference is therefore nonnegative. Every subsequence selected
+above retains the original lower limit of \(g/N\), proving the claim.
+\end{proof}
+
+\section{Rank, exponent and the external input}\label{sec:external}
+Define \(\omega_2\) as the infimum of exponents for the total
+arithmetic cost of division-free circuits over \(\F\) computing all
+entries as formal polynomial identities. It is at least \(2\) since
+the \(N\) distinct non-input output polynomials each require a gate.
+For any fixed \(n\ge2\), block recursion using an \(R(n)\)-term
+identity is valid on matrices of blocks. Each left linear combination
+multiplies a right one in that order. Linear processing at side
+\(n^j\) costs \(O_n(n^{2(j-1)})\), so
+\[
+ T_j\le R(n)T_{j-1}+O_n(n^{2(j-1)}).
+\]
+Summing the geometric series and padding to the next power of \(n\)
+give \(\omega_2\le\max(2,\log_n R(n))\). A factor \(j\) at equality
+does not affect the infimum. If \(R(n)/n^2\) fails to tend to infinity,
+a fixed \(C\) bounds it along an unbounded sequence. Applying the last
+inequality separately at each such side gives \(\omega_2=2\).
+
+Thus \(\omega_2>2\) suffices for both transfers. In particular either
+\(\omega_2=2\) or \(G(n)\ge(9/4-o(1))n^2\), and Theorem~\ref{thm:iter}
+gives the stronger dichotomy in Section~\ref{sec:intro}. We do not
+infer a strict exponent gap from divergence of a normalised cost.
+
+OpenAI \cite[Theorem 1.1 and Corollary 1.2, pp.~1--2]{oaNov}
+states the formal exponent \(9/4\) over every field, allowing division
+by nonzero rational functions. At every \(n\ge2\) it gives geometric
+border rank at least \(n^{9/4}\) and at least
+\(\ceil{n^{9/4}/2}\) nonscalar multiplications or divisions in a
+formal arithmetic circuit. The geometric closure is taken over an
+algebraic closure. Every exact binary decomposition is a point of the
+corresponding rank locus there, so this border estimate gives
+\(R(n)\ge n^{9/4}\). Alternatively the formal division-free exponent
+\(9/4\) and the preceding block argument give the same finite estimate.
+The replay in S3 checks the exact binary rank statement directly.
+
+In \eqref{eq:finite} the rank estimate permits
+\(\eps=7n^{-1/12}\) eventually, since \(7^3>288\).
+Using just the circuit estimate, a bilinear algorithm uses at most
+one nonscalar multiplication per term, so \(R(n)\ge n^{9/4}/2\).
+Then \(\eps=9n^{-1/12}\) works since \(9^3>576\).
+Both choices are eventually at most \(1/8\) and give
+\(G(n)\ge(9/4)n^2-O(n^{23/12})\).
+The external arithmetic statement is used only for applications of
+the transfer theorems.
+
+\section{Limits of the argument}\label{sec:limits}
+\subsection{What iteration can count}\label{ss:chain}
+In any promised state take a prefix containing all current constraints.
+Restrict to the extracted \(W\), set the prefix to zero, and install
+its \(h\) pair equations. The new promise spans \(W\) and lies in the
+old promise. This operation can be repeated. After extra linear
+restrictions one must pass to the span of valid points, as in
+Section~\ref{ss:span}.
+
+Write \(w_i,g_i\) for input dimension and number of gates including
+constraints at round \(i\), and \(b_i^{\rm skip}\) for extra bypassed
+suffix gates. If the list is changed only by these steps, then
+\[
+ w_i-w_{i+1}=\sigma_i,\qquad
+ g_i-g_{i+1}=t_i-h_i+b_i^{\rm skip}
+             =\sigma_i+\kappa_i+b_i^{\rm skip}.
+\]
+With extra restrictions the first equality becomes \(\ge\).
+Thus \(\sum_i\sigma_i\le2N\). Bypasses charged once to distinct
+original gates exposing independent output labels account for at
+most another \(N\). The ceiling \(3N\) concerns these two charges
+alone. The deficiencies \(\kappa_i\) and the final circuit cost
+are separate. These dimension counts by themselves give no
+superquadratic lower bound.
+
+\subsection{Optimality of the scalar calculation}\label{ss:tight}
+Fix any \(x\in(0,1)\). Keep only \(0<\ell\le m\le1\),
+\(a=1-m,\ b=1-\ell,\ z=m/\ell\), \eqref{eq:constraints} and the
+first inequality in \eqref{eq:scalar}. We show that these conditions
+allow \(\gamma=C_*\) for every \(x\). Together with the cut \(x_*\)
+this establishes optimality for this relaxation.
+
+Let \(z_0=(1+\sqrt3)/2\) and choose the unique \(0<\ell<1/z_0\)
+with \((1-z_0\ell)(1-\ell)=x\). The product decreases continuously
+from one to zero. Put \(m=z_0\ell\) and
+\(\tau=\min\{2,2(C_*+x)\}\). Then
+\[
+ (a+b)/2-x=(1+z_0)\ell/2-z_0\ell^2
+ \le\frac{(1+z_0)^2}{16z_0}=\frac{3(1+\sqrt3)}{32}<C_* .
+\]
+This verifies \eqref{eq:constraints}. If \(\tau=2\), then
+\(C_*+x\ge1\), so the left side of \eqref{eq:scalar} is nonpositive
+and its middle term is nonnegative. Otherwise the remaining test is
+\[
+ C_*\ge 1-x-\frac{z_0\ell(\ell+1+z_0)}{1+2z_0}
+       =C_*-\sqrt3\,(\ell-\sqrt3/4)^2.
+\]
+Equality holds at \(\ell=\sqrt3/4\), which gives \(x=x_*\).
+This construction provides scalar data at each cut. It does not
+realise these data by the nested spaces of a circuit and places no
+upper bound on arguments with further rounds.
+
+\subsection{Why the matrix structure matters}\label{ss:gap}
+Obuchi's two-layer construction \cite[Theorem 1]{obgap} supplies,
+at dimension \(d_0=4^j\), every bilinear map
+\(\F^{d_0}\times\F^{d_0}\to\F^{d_0}\) using \(2\cdot12^j\)
+ANDs. The first layer multiplies a left form by a right form.
+The next multiplies combinations of these products by a left form.
+For each right input and output coordinate the resulting coefficient
+array in the two left indices is symmetric, so off-diagonal terms
+cancel and idempotence retains the diagonal. Obuchi tensors two
+universal two-bit constructions with layer sizes \((4,3)\) and
+\((3,4)\). Their tensor product has layer sizes \((12,12)\), and
+powers preserve the symmetry and diagonal conditions.
+
+There are \(2^{d_0^3}\) binary tensors of this shape. Ordered lists of
+\(u\) simple tensors, allowing zero terms, describe at most
+\(2^{3d_0 u}\). Taking \(u=\floor{d_0^2/4}\), almost all such tensors
+have rank greater than \(u\). For these maps the ratio of AND count
+to rank is at most \(8(3/4)^j\), tending to zero. Hence a positive
+constant times bilinear rank cannot lower-bound unrestricted AND
+complexity for all bilinear maps. Our transfers depend on the matrix
+pairing and on moving multipliers between inputs and outputs.
+
+\section{Related work}\label{sec:related}
+Mirwald and Schnorr \cite{ms} established quadratic-circuit optimality
+for one and two quadratic Boolean outputs. Boyar and Find \cite{bf}
+studied vector-valued multiplicative complexity and asked about
+quadratic optimality with more outputs. Morse \cite{morse} gives
+the exact unrestricted count of nine for multiplication of two
+four-term binary polynomials. In addition to the large-square bounds
+\cite{obmm} and the general separation \cite{obgap}, Obuchi
+\cite{obsmall} gives the unrestricted count \(3c+1\) for a
+\(2\times2\) by \(2\times c\) product.
+
+For matrix multiplication, Bl\"aser \cite{blaser} gave the rank bound
+\((5/2)n^2-3n\) over arbitrary fields. Shpilka \cite{shpilka}
+proved a \(3n^2-o(n^2)\) lower bound for bilinear and quadratic
+circuits over \(\F\). Those models restrict products in ways the
+circuits defining \(G(n)\) need not respect. Obuchi's unrestricted
+square bounds \cite{obmm} use circuit elimination, agreement estimates
+and certificates along a chain of matrix spaces. Our self-contained
+proof uses shared polar coordinates and a simultaneous sample along
+a fixed chain of masks.
+
+OpenAI's October preprint \cite{oaOct} gives the formal upper bound
+\(9/4\) over the complex numbers. Amanov, van den Berg and Zuiddam
+\cite{avz} give an all-field exposition and barriers for the degeneration
+method. Do\u{g}an, Lysikov, Sakabe and Walter \cite{dlsw} give an
+all-field proof via tensor value. Pass \cite{pass} gives a constructive
+upper bound using polynomial packings. These are upper-bound results.
+The matching lower bound in OpenAI's November preprint \cite{oaNov}
+uses network compression and list distinctness. Zhou
+\cite[Section 7.3]{zhou} uses exact networks for truth tensors and
+explains why an arithmetic separation does not directly transfer to
+Boolean circuits. Here we extract specific bilinear identities on
+linear spaces from the Boolean computation.
+
+\clearpage
+\appendix
+\section{Exact integral tables}\label{app:tables}
+Each triple \((u,A,C)\) specifies the right endpoint and the affine
+function \(Ay+C\) from the preceding endpoint \(v\), starting at zero.
+Its integral is
+\begin{equation}\label{eq:area}
+ (u-v)\left(C+A(u+v)/2\right).
+\end{equation}
+Table~\ref{tab:short} is repeated here for comparison. In
+Table~\ref{tab:long} read down the left half and then down the right.
+\begin{center}
+\refstepcounter{table}\label{tab:short}
+\textbf{Table \thetable.} Three terms and the tail bound \(1/4\).\par\smallskip
+\begin{tabular}{@{}rrr@{\qquad\qquad}rrr@{}}
+\toprule
+\(u\)&\(A\)&\(C\)&\(u\)&\(A\)&\(C\)\\ \midrule
+% SHORT-BEGIN
+1/10&0&1/4 & 1/4&7/4&0\\
+1/8&5/2&0 & 3/10&1/4&3/8\\
+7/38&1/6&7/24 & 1/3&3/2&0\\
+% SHORT-END
+\bottomrule
+\end{tabular}
+
+\medskip
+\refstepcounter{table}\label{tab:long}
+\textbf{Table \thetable.} Ten terms and the tail bound \(1/11\).\par\smallskip
+\begin{tabular}{@{}rrr@{\qquad\qquad}rrr@{}}
+\toprule
+\(u\)&\(A\)&\(C\)&\(u\)&\(A\)&\(C\)\\ \midrule
+% LONG-BEGIN
+20/22517&0&1/11 & 315/11936&1/12&21/128\\
+1/1024&2047/20&0 & 1/32&63/10&0\\
+3069/1744384&1/20&1023/10240 & 31/604&1/10&31/160\\
+1/512&341/6&0 & 1/16&31/8&0\\
+511/146912&1/18&511/4608 & 15/152&1/8&15/64\\
+1/256&511/16&0 & 1/8&5/2&0\\
+1785/260224&1/16&255/2048 & 7/38&1/6&7/24\\
+1/128&255/14&0 & 1/4&7/4&0\\
+381/28256&1/14&127/896 & 3/10&1/4&3/8\\
+1/64&127/12&0 & 1/3&3/2&0\\
+% LONG-END
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{Checking the rows}
+For each \(j\) take the four affine expressions in \eqref{eq:bj}
+after division by \(j\), and include the constant tail.
+Intersect every two nonparallel lines. Sort the distinct intersections
+in \((0,1/3)\) and include the endpoints. On each open interval their
+order is fixed, so evaluating \eqref{eq:bj}--\eqref{eq:Bt} at its
+midpoint determines the selected line. Merge consecutive identical
+lines. Continuity handles the endpoints.
+
+For a shorter verification of just the upper bound, take any displayed
+line \(L(y)=Ay+C\). Check it dominates the constant tail at both
+endpoints. For each \(j\), exceeding \(L\) requires
+\[
+ 1>jL(y),\quad (2^j-1/2)y>jL(y),\quad
+ H(y)>jL(y)
+\]
+for at least one of \(H(y)=1-q_j+y/2\) and
+\(H(y)=1-2q_j+(1+q_j)y\). Each comparison is a half-line or a
+constant condition. Intersect the three with the row interval.
+An empty intersection for each choice proves the row bound.
+These are finite rational comparisons. No numerical integration is used.
+
+\section{Numerical checks}\label{app:numbers}
+Summing \eqref{eq:area} for Table~\ref{tab:long} gives the exact slack
+\[
+ \frac{131}{1200}-\int_0^{1/3}B_{10}(y)\,dy
+ =\frac{4704447874616805328663578119}{862552838405340787914697919692800}.
+\]
+For the finite transfer, \(2\cdot9\cdot4^2=288\),
+\(7^3=343\), \(9^3=729\), and \(2-1/12=23/12\).
+For the second transfer,
+\[
+ \frac{1-x_*}{2}-C_*=\frac{9-3\sqrt3}{64}>0,\qquad
+ Q(x_*)=\frac{216-171\sqrt3}{512}<0 .
+\]
+The latter sign follows by squaring the two positive quantities.
+At \(\ell=\sqrt3/4,\ z=z_0\), one has
+\(1-z_0\ell=(5-\sqrt3)/8\) and
+\((1-z_0\ell)(1-\ell)=x_*\).
+Squaring rational bounds for \(\sqrt3\) gives
+\(2.3247595<2+C_*<2.3247596\).
+Supplement S2 checks these identities, both tables, the decomposition
+in \eqref{eq:boundary} and the all-cut certificate by exact arithmetic.
+
+\section{Verification history and scope}\label{app:verification}
+The three source manuscripts, dated 12 December 2026, were reviewed
+separately and then consolidated. The proofs of
+Theorems~\ref{thm:uncond}--\ref{thm:iter} use no computer search.
+The finite calculations are included to make the reasoning easier to
+audit. S3 concerns only the external arithmetic result. We have not
+formalised the three Boolean theorems in Lean.
+
+\lead{S1 and S2}
+The original chronology and bypass tests used variants of a seven-product
+circuit at side two. In a separate check we used twelve side-three
+circuits obtained from schoolbook multiplication by inserting nonlinear
+reuse and cancellation. We tested all \(2^{18}\) inputs per circuit,
+and on restrictions tested the substitutions on valid inputs. Dropping
+the support condition or removing an independent readout produced failures.
+An artificial example violating \eqref{eq:local} also breaks the sampled
+dimension bound. Other tests cover mixed input spaces, promises and
+inactive pairs. The sample of circuits is not exhaustive. None of these
+tests establishes an asymptotic estimate. S2 independently checks the
+constants using rational arithmetic and \(\mathbb Q(\sqrt3)\).
+
+\lead{S3}
+The external dependency is restricted to the rank application.
+The audited revision of \texttt{openai/math} is
+\texttt{231fff3d84657fd4e36282e32c099d048bbe6b68}.
+The original Lake build of the target was stopped during
+unrelated dependency downloads. With pinned Lean 4.34.1 and the
+pinned Mathlib environment, the scoped build compiled all 592 source
+modules in the relevant OpenAI import closure. A replay from an empty
+Lean kernel environment checked the union of 95,220 declarations for
+eight roots. The separate statement review examined the source and
+relied on the recorded build for that replay.
+
+In \texttt{F2.lean}, \texttt{Audit.coordinate\_witness} and
+\texttt{Audit.minimal} identify tensor rank with the least \(r\)
+for which three arrays over \(\mathbb Z/2\mathbb Z\) satisfy, at every
+triple of positions \(x,y,z\),
+\[
+ \sum_{\nu=1}^r a_\nu(x)b_\nu(y)c_\nu(z)
+ =\mathbf 1_{\{x_1=z_1,\ x_2=y_1,\ y_2=z_2\}} .
+\]
+The output coordinate swap converts the cyclic tensor convention to
+ordinary row and column order. \texttt{Audit.finite} bounds every
+such \(r\) below by \(n^{9/4}\) for \(n\ge2\).
+\texttt{Audit.diverges} gives the precise premise of
+Theorem~\ref{thm:iter}. These are audit declarations using the
+authors' proofs. The direct proof invokes the rank criterion,
+compression, list hardness and incompatibility, bypassing the final
+square-exponent equalities. For each of the four declarations,
+\texttt{\#print axioms} reports just \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}.
+A repeat check of the binary-rank file during consolidation matched
+the archived output. The trust boundary includes Lean's kernel and
+toolchain and the interpretation of the definitions.
+
+\clearpage
+\section*{Research provenance}
+\label{sec:provenance}
+\noindent
+The human coordinator, who has no background in mathematics, initially
+asked ChatGPT Astra 6.2 to identify open mathematical problems whose
+solutions could be independently verified. The requirement for
+verifiability arose from the coordinator's inability to assess the
+mathematics personally.
+
+Astra 6.2 studied which linear combinations of outputs become
+available early in a circuit. A note dated 30 November 2026 left
+open whether a \(3\times2\) by \(2\times4\) binary matrix product
+requires 17 or 18 AND gates. The coordinator judged this the most
+promising line of enquiry and resumed it with ChatGPT 6.3 Astra
+on 12 December.
+
+AI systems proposed the problems, with Gemini contributing to their
+formulation. ChatGPT 6.3 Astra led the work on square matrices and
+drafted the proofs with Sol. Claude reviewed the drafts. The coordinator
+organised exchanges and requested checks without contributing
+mathematical arguments or independently verifying the proofs. The
+checks in Appendix~C do not constitute external peer review.
+
+\par\noindent{\small\textbf{Corrections.} \href{https://github.com/breadslightlystale/binary-matrix-multiplication/issues}{\nolinkurl{github.com/breadslightlystale/binary-matrix-multiplication/issues}}\par}
+\small
+\bibliographystyle{unsrt}
+\bibliography{references}
+\end{document}

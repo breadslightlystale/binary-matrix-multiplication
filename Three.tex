@@ -1,0 +1,1071 @@
+% Build with pdflatex, bibtex, pdflatex, pdflatex.  See BUILD.md.
+\documentclass[11pt,a4paper]{article}
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\relax\fi
+\usepackage[margin=28mm,top=27mm,bottom=28mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,tabularx,microtype}
+\usepackage{xcolor,fancyhdr,titlesec,xurl}
+\definecolor{ink}{HTML}{122C40}
+\definecolor{sea}{HTML}{00655F}
+\usepackage[colorlinks,linkcolor=sea,citecolor=sea,urlcolor=sea,
+ pdftitle={A coefficient of three for unrestricted binary matrix multiplication},
+ pdfsubject={Independent AI research experiment led by ChatGPT 6.3 Astra. AI-generated draft for independent expert review.}]{hyperref}
+\urlstyle{same}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{ink}Binary matrix multiplication}
+\fancyhead[R]{\sffamily\small\color{sea}Unrestricted XOR--AND circuits}
+\fancyfoot[C]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{0.25pt}
+\titleformat{\section}{\Large\sffamily\bfseries\color{ink}}{\thesection}{0.65em}{}
+\titleformat{\subsection}{\large\sffamily\bfseries\color{sea}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{3ex plus .5ex minus .4ex}{1.1ex}
+\titlespacing*{\subsection}{0pt}{2ex plus .4ex minus .2ex}{.8ex}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{1.7pt plus .6pt minus .4pt}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\widowpenalty=6000 \clubpenalty=6000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\cod}{\operatorname{codim}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\pair}[2]{\langle #1,#2\rangle}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textbf{#1.}\enspace}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi\space\nolinkurl{#1}}}
+\newcommand{\MM}{\mathcal M}
+\newcommand{\UU}{\mathcal U}
+\newcommand{\ten}{\operatorname{trk}}
+\newcommand{\pagebreakhere}{\clearpage}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\sffamily\color{sea}\small AI-GENERATED RESEARCH DRAFT\qquad v0.2\qquad 12 DECEMBER 2026\par}
+\vspace{5pt}
+{\sffamily\bfseries\color{ink}\fontsize{21}{25}\selectfont
+A coefficient of three for unrestricted\\
+binary matrix multiplication\par}
+\vspace{4pt}
+{\small \textbf{ChatGPT 6.3 Astra}\quad\textperiodcentered\quad Lead AI research system\par}
+{\small\sffamily\color{ink}Independent research experiment. This is not an OpenAI publication.\par}
+\end{center}
+\begin{abstract}
+We count two-input AND gates for multiplying two \(n\times n\) matrices over
+\(\F\). XOR, constants and copying are free. Either operand may use any
+earlier gate. We show that if the exact bilinear rank divided by \(n^2\)
+tends to infinity, every such circuit needs at least \((3-o(1))n^2\)
+AND gates. The coefficient counts the \(2n^2\) input bits and the \(n^2\)
+output bits once each. The key step finds a single restriction of the
+inputs that controls every maximum independent selection of direct
+input forms in a circuit prefix. Repeating the restriction lets us
+account separately for the gates that first supply new answers.
+The argument also gives bounds for linear combinations of the outputs
+and for several products that share inputs.
+\end{abstract}
+
+\section{Introduction and results}\label{sec:intro}
+A Boolean circuit can multiply two signals of high degree and later
+cancel most of the resulting terms. It can also use \(x^2=x\) at any wire.
+These freedoms matter even when all the answers are bilinear.
+
+Let \(G(n)\) be the least number of two-input AND gates that compute every
+entry of \(XY\) on all pairs of binary \(n\times n\) matrices. Sums are XORs.
+We allow constants, arbitrary fan-out and arbitrary reuse of nonlinear
+signals, with no depth bound. Let \(R(n)\) be the least \(r\) for which
+\[
+             XY=\sum_{i=1}^r \alpha_i(X)\,\beta_i(Y)\,C_i ,
+\]
+where the forms are linear and the matrices \(C_i\) are fixed, all over
+\(\F\). Each term costs at most one AND, so \(G(n)\le R(n)\). The question is how much a lower bound on \(R(n)\) can tell us about \(G(n)\).
+
+\begin{theorem}[Transfer from exact bilinear rank]\label{thm:main}
+For \(0<\eps\le 1/4\) and \(\eps n\ge12\),
+\begin{equation}\label{eq:main}
+ R(n)>2^{20}\eps^{-8}n^2
+       \quad\Longrightarrow\quad G(n)\ge (3-10\eps)n^2 .
+\end{equation}
+In particular, if \(R(n)/n^2\to\infty\), then
+\(\displaystyle\liminf_{n\to\infty}G(n)/n^2\ge3\).
+\end{theorem}
+
+The earlier paper in this project \cite[Theorems 1 and 3]{mm} gives
+a coefficient of \(2.0575\) without a rank premise and
+\(2+3\sqrt3/16\approx2.32476\) under the same growth assumption.
+Here we improve the latter by allowing the number of restrictions to
+grow as the desired error decreases. Three is the limit of the present
+count. A matching upper bound and a superquadratic lower bound for
+unrestricted circuits both remain beyond this argument.
+
+\lead{Proof outline}
+Mark the \(n^2\) gates that first make new independent answers available.
+Restrict the inputs in stages so that almost all of those gates can be
+bypassed. To bound the cost of the remaining gates we track how many
+independent input forms we can select from distinct gates. Each
+restriction decreases that number by almost the dimension removed.
+
+\pagebreakhere
+\subsection{The rank premise and its consequences}\label{sec:rank}
+For fixed \(\eps\), the growth assumption makes \eqref{eq:main} applicable
+at every sufficiently large size. Taking the limit inferior first and
+then letting \(\eps\) tend to zero gives the asymptotic statement.
+The finite implication has two further consequences.
+
+\lead{Using the external estimate}
+OpenAI \cite[Corollary 1.2 and its proof]{oaNov} gives a geometric
+border-rank lower bound of \(n^{9/4}\) for \(n\ge2\) over every field.
+An exact binary decomposition remains a decomposition over the algebraic
+closure, where border rank is at most exact rank. Hence \(R(n)\ge n^{9/4}\).
+Only this rank inequality enters the application. The formal arithmetic
+gate bound in that paper has a different correctness requirement.
+
+Taking \(\eps=8n^{-1/32}\) makes the threshold in \eqref{eq:main}
+equal to \(n^{9/4}/16\), so the strict inequality holds. In this choice
+\(\eps\le1/4\) first holds at \(n=2^{160}\), and \(\eps n\ge12\)
+holds throughout that range. We obtain
+\[
+             G(n)\ge 3n^2-80n^{63/32}\qquad(n\ge2^{160}).
+\]
+The scale of this sufficient threshold makes the estimate primarily
+asymptotic. Appendix~\ref{sec:evidence} describes the earlier Lean check.
+
+\lead{Without the external estimate}
+Suppose \(G(n)\le(3-\eta)n^2\) for some fixed \(\eta>0\) at arbitrarily
+large sizes. Take \(\eps=\min(1/4,\eta/20)\). The contrapositive of
+\eqref{eq:main} gives \(R(n)\le 2^{20}\eps^{-8}n^2\) along those sizes.
+For any one such \(n\ge2\), tensor powers give \(R(n^j)\le R(n)^j\).
+Padding intermediate sizes therefore bounds the bilinear exponent
+\(\inf\{\tau:R(m)=O(m^\tau)\}\) by \(\log_n R(n)\). Along the sequence
+this upper bound tends to two. The \(n^2\) independent outputs give the
+reverse bound, so the exponent would equal two.
+
+\subsection{Other outputs and related work}
+A mask \(C\) specifies the answer \(\pair C{XY}=\sum_{ij}C_{ij}(XY)_{ij}\).
+For a space \(S\) of masks, write \(F_S\) for the answers to a basis
+of \(S\). Changing the basis costs no AND gates.
+
+\begin{theorem}[Projections]\label{thm:proj}
+If \(R(n)/n^2\to\infty\), computing \(F_S\) for any \(d\)-dimensional
+space of \(n\times n\) masks requires at least
+\(d+2n\sqrt d-o(n^2)\) AND gates. The error is uniform in \(d\) and \(S\).
+\end{theorem}
+
+For example, computing any \(\floor{n^2/2}\) independent combinations
+of the answers costs at least
+\((1/2+\sqrt2-o(1))n^2\) gates. For small \(d\) the absolute error
+can dominate. Section~\ref{sec:projections} gives a stronger estimate
+using the row and column spaces of the masks.
+
+Shpilka \cite{shpilka} obtained the coefficient three for bilinear and
+quadratic circuits over \(\F\). Obuchi \cite[Theorem 1]{obmm} gives
+\(G(n)>(257/128)n^2\) for \(n\ge10^6\) in the unrestricted model.
+Obuchi's examples of gaps between AND count and bilinear rank
+\cite{obgap} also explain why one needs a separate argument for
+matrix multiplication. We make no claim of priority.
+
+\subsection{Organisation of the proof}
+Sections~\ref{sec:selection} and~\ref{sec:polar} concern arbitrary Boolean
+circuits. They turn a selection of input forms into a rank bound for
+the polar of any quadratic readout. Sections~\ref{sec:enlarge}
+and~\ref{sec:common} use the structure of matrix multiplication to find
+a single restriction that works for all maximum selections. Section
+\ref{sec:count} proves the finite transfer, including rectangular products.
+Sections~\ref{sec:projections}--\ref{sec:fixed} give the extensions.
+The proof of Theorem~\ref{thm:main} uses none of those extensions.
+
+\pagebreakhere
+\section{Selecting direct input forms}\label{sec:selection}
+\subsection{A fixed circuit presentation}
+Order the AND gates chronologically. At a gate with operands \(a+c,b+d\),
+where \(c,d\) are constant bits, compute \(ab\) and add \(da+cb+cd\)
+in all later uses. Here \(a,b\) have zero constant term as linear
+combinations of inputs and preceding normalised gates. Repeating the
+operation gives a circuit with the same gate count and gates
+\[
+  w_i=(a_i(x)+A_i(w_{<i}))(b_i(x)+B_i(w_{<i})).
+\]
+All four forms are linear. We call \(a_i,b_i\) the \emph{direct forms}
+of this presentation. The output is an affine readout of inputs and gates.
+In particular every normalised gate vanishes at zero.
+
+Let \(D\) be a list of pairs \((a_i,b_i)\) of linear forms on a finite
+dimensional binary vector space \(V\). A selection uses at most one
+member of each pair. Write \(\nu_V(D)\) for the largest size of an
+independent selection, and \(\nu_Z(D)\) for the corresponding maximum
+after restriction to \(Z\le V\). Appending one pair increases either
+maximum by at most one. This is a problem of independent representatives
+in the sense of Rado and of transversal theory \cite{rado,ef}.
+We give the exchange argument because its graph is also needed below.
+
+\subsection{An exchange that preserves the old span}
+\begin{lemma}[Simultaneous choice]\label{lem:exchange}
+Every independent selection can be changed to a maximum one whose
+span contains its original span. For each \(Z\le V\) there is a maximum
+selection on \(V\) with common kernel \(U\) satisfying
+\begin{equation}\label{eq:adapt}
+ \nu_V(D)-\nu_Z(D)=\cod_V Z-\dim((U+Z)/Z).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Write \(s_i\) for the selected forms and \(H\) for their span. Add any
+member of an unused pair outside \(H\) if possible. Otherwise, call a
+selected index \emph{exposed} if its partner lies outside \(H\). At each
+unexposed index draw arrows to the indices occurring in the expansion
+of its partner in the \(s_j\). A zero partner contributes no arrows. Start paths at any index occurring in a
+member of an unused pair.
+
+Take a shortest path \(i_1,\ldots,i_k\) from such a start to exposure,
+if one exists. Let \(f\) be the member of an unused pair supplying the start.
+Replace the \(k\) selected forms on the path by \(f\) and the \(k\)
+partners. Modulo the retained forms, \(f\) and the first \(k-1\)
+partners have a triangular coefficient matrix with diagonal ones on the
+removed forms. An entry beyond the diagonal would shorten the path.
+The last partner lies outside \(H\). We have gained one form and kept
+the entire old span.
+
+If no such path exists, let \(I\) be the reached indices. Both members
+of every unused pair and of every pair in \(I\) lie in the span of
+the \(|I|\) selected forms there. Each remaining pair contributes at
+most one. This proves maximal size. Iteration proves the first claim.
+
+Lift an optimum on \(Z\) to the same endpoints on \(V\) and augment it.
+The final span restricts to rank at least \(\nu_Z(D)\), and any larger
+rank would yield a larger independent selection on \(Z\). Subtract
+\(\dim Z-\dim(U\cap Z)\) from \(\dim V-\dim U\) to obtain \eqref{eq:adapt}.
+\end{proof}
+
+\lead{Why choose after restricting}
+For a single pair \((x,y)\) on two bits, either endpoint is optimal.
+On \(Z=\{x=0\}\) only \(y\) has rank one. We will find one restriction
+that controls the kernels of \emph{all} maximum selections. Only then
+will we use the particular selection guaranteed by Lemma~\ref{lem:exchange}.
+
+\pagebreakhere
+\section{The polar on every maximum kernel}\label{sec:polar}
+We call the common kernel of a maximum selection a \emph{maximum
+kernel}, referring to the size of the selection. Such a kernel has
+dimension \(\dim V-\nu_V(D)\).
+
+For a vector \(Q\) of Boolean functions of degree at most two in
+square-free form, the polar
+\[
+ B_Q(u,v)=Q(u+v)+Q(u)+Q(v)+Q(0)
+\]
+is bilinear. For a vector-valued bilinear map, \(\ten\) denotes the
+minimum number of products of a linear form on each argument, with
+fixed vector coefficients. The rank of a slice is ordinary linear rank.
+
+\begin{lemma}[Polar of a prefix]\label{lem:polar}
+Suppose \(Q\) has degree at most two and is an affine readout of the inputs and gates of a
+normalised prefix with direct pairs \(D\). For the common kernel \(U\)
+of \emph{any} maximum selection,
+\begin{equation}\label{eq:polar}
+ B_Q(U,U)=0,\qquad \ten(B_Q|_{U\times V})\le \nu_V(D).
+\end{equation}
+A basis of \(U\) extends to a basis of \(V\) on which every slice
+\(u\mapsto B_Q(u,v)\), \(u\in U\), has rank at most one.
+\end{lemma}
+
+\begin{proof}
+Subtract the affine input part of \(Q\). This leaves the polar unchanged.
+In the graph of Lemma~\ref{lem:exchange}, let \(J\) contain the unused
+gates and the selected gates from which no exposure is reachable. An
+exposed index reaches itself. Both direct forms of each gate in \(J\)
+lie in the span of the selected forms in \(J\). For unused gates this
+follows from the absence of an augmentation, and for selected gates it
+follows from closure under arrows.
+
+Use the selected forms in \(J\) as coordinates \(z\), the other
+selected forms as coordinates \(s\), and complete to coordinates
+\((z,s,u)\). Identify \(U\) with \(z=s=0\). There all gates vanish
+by chronological induction, since each has a zero operand if preceding
+gates vanish. Thus the adjusted \(Q\) vanishes on \(U\).
+
+\lead{Directions in \(z\)}
+Fix a unit vector \(z\). Prescribe zero values for all gates outside
+\(J\), then evaluate those in \(J\) in circuit order. Their values
+depend only on \(z\). For each \(i\notin J\), set \(s_i\) equal to the
+contribution of preceding gates in the selected operand. This cancels
+that operand for every \(u\). These values solve all gate equations
+simultaneously, so chronology makes them the actual values. The readout
+is constant on \(v+U\) for \(v=(z,s,0)\). Thus \(B_Q(U,v)=0\).
+
+\lead{Directions in \(s\)}
+Set \(z=0\) and write the other direct form at \(i\notin J\) as
+\(\ell_i(u)+(Ms)_i\). Exactly the exposed gates have \(\ell_i\ne0\).
+With all gates set to zero their equations reduce to
+\begin{equation}\label{eq:paths}
+         s_i\big(\ell_i(u)+(Ms)_i\big)=0 \qquad(i\notin J).
+\end{equation}
+For each starting index \(i\notin J\), take a shortest path from
+\(i\) to exposure. Every vertex on the path is outside \(J\), since
+the rest of the path reaches exposure. Put \(s_i=1\), set all bits off the path to zero,
+and at each nonterminal vertex \(j\) solve \((Ms)_j=0\) for the next
+bit, even when \(s_j=0\). Its coefficient is one. Any dependence on
+a still later bit would give a shorter path. Loops and earlier bits
+therefore cause no problem.
+
+\pagebreakhere
+The resulting patterns form a basis in \(s\). Each pattern uses its
+starting index and otherwise only indices at strictly smaller distance
+from exposure. Only the endpoint can impose an equation on \(u\) in
+\eqref{eq:paths}. If present it is feasible because the endpoint has
+\(\ell_j\ne0\). No compatibility between path order and gate order is
+needed. The path specifies an input on which the proposed zero values
+satisfy every gate equation.
+
+For such a pattern put \(v=(0,s,0)\). The function
+\(u\mapsto Q(v+u)+Q(u)\) is affine on \(U\) and vanishes on a whole
+affine hyperplane or on all of \(U\). Its linear part \(B_Q(\cdot,v)\)
+therefore has rank at most one. The representatives for \(z\) project
+onto its unit vectors, so together with the \(s\) patterns and a basis
+of \(U\) they form a basis of \(V\). For the added basis vectors \(v_i\)
+write \(B_Q(u,v_i)=\alpha_i(u)c_i\). With dual forms \(\beta_i\) we get
+\[
+       B_Q(u,v)=\sum_{i=1}^{\nu_V(D)}\alpha_i(u)\beta_i(v)c_i
+           \qquad (u\in U,\ v\in V).
+\]
+This is a tensor identity because both sides are bilinear and agree
+on basis pairs.
+\end{proof}
+
+\section{Enlarging a matrix space}\label{sec:enlarge}
+Fix an integer \(n\ge2\) and put \(N=n^2\). For \(P\le\F^r\), write
+\(\MM_w(P)\) for the \(r\times w\) matrices with columns in \(P\).
+The following lemma from \cite[Section 2.3]{mm} lets us recover all
+matrices in such a space by a bounded number of right multiplications.
+
+\begin{lemma}[Enlargement]\label{lem:enlarge}
+Let \(1\le r,w\le n\), \(E\le\F^{r\times w}\) and \(0<\theta\le1\).
+There are \(P\le\F^r\) and \(w\times w\) matrices \(D_i\) such that
+with \(E_0=E\cap\MM_w(P)\) and \(K=\ceil{3/\theta}\),
+\begin{equation}\label{eq:enlarge}
+  \cod_E E_0\le\theta N,\qquad
+   \MM_w(P)=\sum_{i=1}^K E_0D_i .
+\end{equation}
+The summands can be chosen linearly in the target matrix.
+\end{lemma}
+\begin{proof}
+Maximise \(\dim(E\cap\MM_w(P))-\theta n\dim P\). Comparison with
+\(\F^r\) gives \(\cod_E E_0\le\theta nr\). In coordinates on \(P\),
+comparison with the kernel of any rank-\(j\) map \(L\) on the column
+space gives \(\dim LE_0\ge\theta nj\).
+
+For a nonzero test matrix \(H\) of rank \(j\) in these coordinates and
+a uniform binary matrix \(D\) of size \(w\times w\),
+\[
+ \Pr[\pair H{AD}=0\ \text{for all }A\in E_0]
+    =2^{-\dim H^T E_0}\le2^{-\theta nj}.
+\]
+The coefficient matrices of the constraints on \(D\) are \((H^TA)^T\).
+Rank factorisation gives at most \(2^{2nj}\) such tests. For \(K\)
+independent draws the chance of a common nonzero annihilator is at most
+\(\sum_{j\ge1}2^{(2-K\theta)nj}\le\sum_{j\ge1}2^{-nj}<1\).
+A linear section of the surjective sum map gives the last assertion.
+For \(P=0\) it is immediate.
+\end{proof}
+
+\pagebreakhere
+\section{One restriction for all maximum selections}\label{sec:common}
+Consider a product of format \((a,h,b)\), with \(1\le a,h,b\le n\).
+Use \(G(a,h,b)\) and \(R(a,h,b)\) for the corresponding AND count and
+bilinear rank. Throughout the argument \(R_0=R(a,h,b)\) refers to the
+\emph{original} format. We keep the inner dimension \(h\) fixed.
+A current rectangle has input space
+\[
+ V=\F^{r\times h}\oplus\F^{h\times c},\qquad
+      (X,Y)\in V,\quad 1\le r\le a,\quad 1\le c\le b.
+\]
+For \(C\in\F^{r\times c}\) put \(q_C(X,Y)=\pair C{XY}\).
+The map \(C\mapsto q_C\) is injective modulo affine functions.
+Indeed \(q_C\) vanishes on both coordinate axes, so an affine \(q_C\)
+must be zero. Every matrix unit occurs as a product since \(h\ge1\).
+
+For spaces \(P\le\F^r,\ Q\le\F^c\) with basis matrices \(J,L\), restrict
+to \(X=JX'\), \(Y=Y'L^T\). The inputs \(X',Y'\) vary independently.
+A mask becomes \(J^TCL\). Spaces such as \(J^TS\) below are images
+of an entire mask space. We bound the dimension of that image.
+
+\lead{Why the polar is useful}
+Write \(F_S(X,Y)\) for the vector of masked answers. Direct expansion
+gives
+\[
+  B_{F_S}((X_1,Y_1),(X_2,Y_2))=F_S(X_1,Y_2)+F_S(X_2,Y_1).
+\]
+Thus one can recover an ordinary masked product by setting \(X_2=0\),
+even when the available choices of \(X_1\) and \(Y_1\) are coupled.
+This lets us use Lemma~\ref{lem:polar} without assuming that its kernels
+split along the two matrix inputs.
+
+\begin{lemma}[Common restriction]\label{lem:common}
+Suppose a normalised prefix with direct pairs \(D\) supplies \(F_S\) on \(V\).
+Let \(\UU\) be the family of common kernels of all its maximum selections.
+If \(0<\theta\le1\) and \(R_0>256\theta^{-4}N\), there are \(P,Q\)
+as above with
+\begin{equation}\label{eq:small}
+       \dim(J^T S)<2\theta N,\qquad \dim(SL)<2\theta N,
+\end{equation}
+such that \(Z_0=\MM_h(P)\oplus\MM_h(Q)^T\) satisfies
+\begin{equation}\label{eq:all}
+          \dim((U+Z_0)/Z_0)\le3\theta N \qquad(U\in\UU).
+\end{equation}
+Consequently for every \(Z_0\le Z\le V\),
+\begin{equation}\label{eq:drop}
+       \nu_V(D)-\nu_Z(D)\ge\cod_V Z-3\theta N .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Start with \(W=0\). Whenever some \(U\in\UU\) adds more than \(\theta N\)
+dimensions, replace \(W\) by \(W+U\). There are at most \(2/\theta\)
+additions since \(\dim V\le2N\). On \(W\times V\) the polar of \(F_S\)
+has tensor rank at most \(4N/\theta\). To see this, take a linear
+section of the map adding the chosen kernels. Split the first argument
+by this section, leaving the second argument free in \(V\). Each term
+costs at most \(\nu_V(D)\le2N\) by Lemma~\ref{lem:polar}.
+
+Put \(E=\pi_X W\). Lift \(X\in E\) linearly to \((X,Y_0)\in W\), and
+take \((0,Y)\) as the second argument. The polar gives precisely
+\(F_S(X,Y)\). Thus we have a bilinear algorithm of rank at most
+\(4N/\theta\) on \(E\times\F^{h\times c}\), even if \(W\) mixes both
+inputs.
+
+\pagebreakhere
+\lead{Enlarging the first input}
+Apply Lemma~\ref{lem:enlarge} to \(E\), obtaining \(P\) and \(J\).
+We can now compute all answers with masks \(S'=J^T S\) on free
+arguments \(X',Y\) using \(K\) copies of the preceding algorithm.
+Indeed, write
+\[
+   JX'=\sum_i X_iD_i,\qquad (JX')Y=\sum_i X_i(D_iY),
+\]
+where \(X_i\in E_0\) depends linearly on \(X'\). Each right argument
+\(D_iY\) depends only on \(Y\).
+
+\lead{Enlarging the answers}
+If \(\dim S'\ge2\theta N\), apply Lemma~\ref{lem:enlarge} to \(S'\).
+It gives a column space of dimension \(f\) with \(fc\ge\theta N\),
+since at least that many dimensions of masks survive. Each fixed
+right multiplier on masks can be realised on the second input by
+\[
+        \pair{CD}{X'Y}=\pair C{X'(YD^T)} .
+\]
+Hence \(K\) copies of the algorithm for \(S'\) supply \emph{all}
+enlarged masks simultaneously. The copies are shared across the masks
+because each copy returns the values for a basis. With \(H\) a basis
+matrix for the \(f\)-space, these answers include the full product
+\((H^TX')Y\). A linear section of \(H^T\) makes \(H^T X'\) arbitrary.
+
+Since \(1\le f\le a\) and \(1\le c\le b\), we can tile the original
+product by at most \(\ceil{a/f}\ceil{b/c}\le4N/(fc)\le4/\theta\)
+blocks, padding incomplete blocks with zeros. As \(K\le4/\theta\),
+\[
+ R_0\le (4/\theta)K^2(4N/\theta)\le256\theta^{-4}N ,
+\]
+a contradiction. This proves the first inequality in \eqref{eq:small}.
+Apply the same argument to \(Y^TX^T\), with masks \(S^T\) and the
+image of the \emph{same} \(W\) under \((X,Y)\mapsto(Y^T,X^T)\).
+Transposition preserves the original rank. We get \(Q\) and
+\(\dim(L^T S^T)=\dim(SL)<2\theta N\).
+
+\lead{The order of choices}
+The two input enlargements each discard at most \(\theta N\)
+dimensions in the corresponding projection of \(W\). Pulling back the
+two subspaces gives \(\cod_W(W\cap Z_0)\le2\theta N\).
+At termination each \(U\in\UU\) adds at most \(\theta N\) dimensions
+to \(W\). Thus
+\[
+ \dim((U+Z_0)/Z_0)
+  \le\dim((U+W)/W)+\dim((W+Z_0)/Z_0)\le3\theta N .
+\]
+This proves \eqref{eq:all} before \(Z\) has been chosen. For any
+\(Z\supseteq Z_0\) the quotient can only get smaller. Now choose
+the maximum selection adapted to \(Z\) in \eqref{eq:adapt} and apply
+\eqref{eq:all} to its kernel. This proves \eqref{eq:drop}.
+\end{proof}
+
+The freedom to enlarge \(Z_0\) will let us preserve chosen input
+directions at every step. Both bounds in \eqref{eq:small} concern
+\(P,Q\) themselves, even when we use a larger \(Z\) in \eqref{eq:drop}.
+
+\lead{How much can be removed}
+Put \(p=\dim P,\ q=\dim Q\). The joint kernel in \(S\) of
+\(C\mapsto J^TC\) and \(C\mapsto CL\) has codimension less than
+\(4\theta N\) by \eqref{eq:small}. Such matrices map
+\(\F^c/Q\) to \(\ker J^T\). In particular
+\begin{equation}\label{eq:shrink}
+                 (r-p)(c-q)\ge\dim S-4\theta N .
+\end{equation}
+
+\pagebreakhere
+\section{Counting across successive restrictions}\label{sec:count}
+\subsection{Retaining input directions}\label{sec:retain}
+Assume \(0<\eps\le1/4,\ \eps n\ge12,\ 0<\theta\le\eps^2/8\) and
+\(R_0>256\theta^{-4}N\). Set
+\[
+        m=\ceil{\eps^2N},\qquad \ell=\floor{\eps n/3}.
+\]
+Choose two fixed subspaces of the original outer spaces to retain,
+of positive dimensions \emph{at most} \(\ell\) each. Their dimensions
+may differ. Write \(I_X,I_Y\) for their copies in current coordinates.
+Whenever the current prefix supplies \(m\) independent masks, apply
+Lemma~\ref{lem:common} to their span \(S\) and take \(P+I_X,Q+I_Y\)
+as the next outer spaces. The new input space \(Z\) contains \(Z_0\),
+so \eqref{eq:drop} applies. We identify the smaller rectangle with its
+image in the original inputs throughout.
+
+By \eqref{eq:shrink} the decrease in \(r+c\) is at least
+\begin{equation}\label{eq:progress}
+ (r-p)+(c-q)-2\ell
+   \ \ge\ 2\sqrt{m-4\theta N}-2\ell
+   \ \ge\ (\sqrt2-2/3)\eps n\ >\ 2\eps n/3 .
+\end{equation}
+Indeed \(4\theta N\le\eps^2N/2\). Since \(r+c\) starts at most \(2n\),
+there are at most \(3/\eps\) restrictions. This estimate uses only
+the upper bounds on the retained dimensions.
+
+\subsection{Marking the original gates}\label{sec:marks}
+Suppose a normalised circuit of \(g\) gates computes \(d\) independent
+answers. Modulo affine functions of the inputs, intersect the span of
+the first \(i\) gate functions with the space of requested answers.
+As \(i\) increases, the dimension of this intersection rises from zero
+to \(d\) in steps of at most one. Mark each gate where it rises and
+choose a newly available answer. Its mask \(C_i\) and a linear form
+\(\lambda_i\) satisfy
+\begin{equation}\label{eq:mark}
+           q_{C_i}=w_i+\lambda_i(x,w_{<i}).
+\end{equation}
+The coefficient of \(w_i\) must be one and evaluation at zero removes
+any constant. The \(d\) chosen masks form a basis of the target.
+
+\subsection{Scanning in chronological order}\label{sec:scan}
+Scan the original indices once. At each stage represent every processed
+gate by a linear expression in current inputs and kept gates, valid
+on the entire current rectangle. Start each round with an empty list
+of masks.
+
+Keep every unmarked gate, substituting the expressions already obtained
+into its operands. At a mark, project \(C_i\) to the current rectangle.
+If it is independent of the list, keep the gate and append the mask.
+Otherwise \(q_{C_i}\) is a sum of earlier readouts from this round.
+Using \eqref{eq:mark}, express \(w_i\) as that sum plus \(\lambda_i\)
+with the earlier expressions substituted. This skips the AND, including
+when the projected mask is zero.
+
+\lead{A skipped gate}
+For a small example, multiply the scalar \(x\) by the row \((y_1,y_2)\)
+using \(w_1=x(x+y_1)\) and \(w_2=xy_2\). The readouts are
+\(w_1+x\) and \(w_2\). On the restriction \(y_2=y_1\) the two masks
+become identical. If the first mark is on the list, the second gate
+can be replaced by \(w_1+x\) in every later operand. The direct term
+\(x\) matters even though the two restricted answers coincide.
+
+\pagebreakhere
+At \(m\) listed masks use the \emph{entire kept prefix} and the span
+of this round's list to make the restriction of Section~\ref{sec:retain}.
+Clear only the mask list. Continue at the next original gate. Stop
+when all indices have been processed, even if the last gate triggered
+a restriction.
+
+The representation invariant follows by induction. Each substitution uses
+only available signals, and every identity remains valid on a smaller
+domain. A kept gate's direct forms are fixed when it is appended.
+Later substitutions affect only future gates. On a restriction, earlier
+direct forms are simply restricted, even for a now redundant gate.
+Thus \(\nu\) always refers to the actual rewritten prefix. We keep
+\(g-d\) unmarked gates and at most \(m\) marked gates in each round.
+The final circuit has at most
+\begin{equation}\label{eq:kept}
+                         g-d+(3/\eps+1)m
+\end{equation}
+gates and computes all projected target answers.
+
+\subsection{Summing the losses}\label{sec:sum}
+Let \(V_0,V_f\) be the original and final input spaces. Starting at
+zero, \(\nu\) increases by at most one per kept gate and drops by at
+least the input codimension minus \(3\theta N\) at each restriction,
+by \eqref{eq:drop}. The codimensions sum to \(\dim V_0-\dim V_f\).
+Consequently the final value \(\nu_f\) satisfies
+\begin{equation}\label{eq:sum}
+ g-d+(3/\eps+1)m
+     \ge \nu_f+\dim V_0-\dim V_f-(9\theta/\eps)N.
+\end{equation}
+The selections used to prove the individual drops may differ.
+
+Apply Lemma~\ref{lem:common} once more, using the final circuit and
+\emph{all} projected target masks, regardless of a last reset.
+For the \(p,q\) returned now, the part of a maximum kernel inside
+\(Z_0\) has dimension at most \((p+q)h\). Equation~\eqref{eq:all}
+bounds the rest, giving
+\begin{equation}\label{eq:final}
+          \dim V_f-\nu_f\le(p+q)h+3\theta N .
+\end{equation}
+
+\lead{Full products}
+Take \(d=ab,\ \theta=\eps^2/8\) and \(a,b\ge\ell\). Retain exactly
+\(\ell\) directions on each side. The final masks span all \(r\times c\)
+matrices because both inclusions have full column rank. Thus
+\(pc,rq<2\theta N\) by \eqref{eq:small}. Since
+\(r,c\ge\ell\ge\eps n/4\), we have \(p,q\le\eps n\). In
+\eqref{eq:sum}--\eqref{eq:final}, use \(h\le n,\ m\le2\eps^2N\).
+The losses come from the kept marks, the successive drops and the
+terminal kernel. In units of \(\eps N\) their sum is at most
+\[
+   \frac{(3/\eps+1)m}{\eps N}
+    +\frac{9\theta}{\eps^2}+2+\frac{3\theta}{\eps}
+    \ \le\ 6+2\eps+9/8+2+3\eps/8\ \le\ 311/32<10 .
+\]
+As \(256\theta^{-4}=2^{20}\eps^{-8}\), this proves
+\begin{equation}\label{eq:rect}
+ R(a,h,b)>2^{20}\eps^{-8}N\ \Longrightarrow\
+ G(a,h,b)\ge ah+hb+ab-10\eps N .
+\end{equation}
+Here \(1\le a,h,b\le n,\ a,b\ge\ell,\ 0<\eps\le1/4,\ \eps n\ge12\).
+Taking \(a=h=b=n\) proves Theorem~\ref{thm:main}.
+\hfill\(\square\)
+
+\lead{Fixed aspect ratios}
+When \(a,h,b\) are each a fixed positive fraction of \(n\), tiling
+gives \(R(n)\le\ceil{n/a}\ceil{n/h}\ceil{n/b}R(a,h,b)\).
+The inner blocks are added for free. Thus square rank growth implies
+\(G(a,h,b)\ge ah+hb+ab-o(N)\) in this regime.
+
+\pagebreakhere
+\section{Projections of the answers}\label{sec:projections}
+The inner dimension in this section is \(n\). For a matrix space \(T\)
+let \(a(T)\) be the dimension of the span of all its columns, and
+\(b(T)\) the analogous dimension for rows. A space may use many
+directions in only a few masks. We first remove those masks, with
+an explicit bound on what we lose.
+
+Given a space \(S\) of \(n\times n\) masks of dimension \(d\) and
+a fixed \(0<\kappa<1\), minimise
+\begin{equation}\label{eq:cost}
+         a(T)+b(T)+\frac{d-\dim T}{\kappa n}
+                       \qquad\text{over }T\le S .
+\end{equation}
+For any minimiser put \(a=a(T)\), \(b=b(T)\), \(d'=\dim T\).
+Comparing with \(S\) gives \(d'\ge d-2\kappa N\).
+
+\begin{theorem}[Bound using the supports]\label{thm:support}
+If \(R(n)/N\to\infty\), computing \(F_T\), and hence computing \(F_S\),
+requires at least
+\begin{equation}\label{eq:support}
+                        d'+(a+b)n-o_\kappa(N)
+\end{equation}
+AND gates. For fixed \(\kappa\) the error divided by \(N\) tends to
+zero uniformly over \(S\) and the choice of minimiser.
+\end{theorem}
+
+\subsection{Compressing the masks}
+If \(T=0\) the bound is immediate. Otherwise write each mask as
+\(A C B^T\), where \(A,B\) are basis matrices of the column and row
+supports. Then
+\(\pair{ACB^T}{XY}=\pair C{(A^TX)(YB)}\).
+Both input maps have linear sections. Thus a circuit for \(F_T\)
+gives one of the same cost on free inputs of format \((a,n,b)\).
+Use \(T\) also for the compressed masks.
+
+For every \(a\times p\) matrix \(H\) of full column rank,
+\begin{equation}\label{eq:contraction}
+                         \dim(H^T T)\ge\kappa n p .
+\end{equation}
+Indeed the subspace of masks killed by \(H^T\) loses at least \(p\)
+column directions and cannot gain row directions. Its loss in dimension
+is exactly \(\dim(H^T T)\). If this were less than \(\kappa n p\),
+the corresponding subspace before compression would improve
+\eqref{eq:cost}. Transposition gives the same statement on the right.
+
+Taking \(p=1\) on each side shows that \(a,b\ge\kappa n\). Hence
+\(R(n)\le\ceil{n/a}\ceil{n/b} R(a,n,b)\), by tiling the two outer
+dimensions. The factor is bounded in terms of \(\kappa\) alone.
+In particular \(R(a,n,b)/N\to\infty\) uniformly.
+
+\subsection{Retaining enough directions for every projection}
+Fix \(0<\eps\le\min(1/4,\kappa)\), let \(\ell=\floor{\eps n/3}\)
+and put \(p_0=\floor{\kappa\ell/16}\). For all sufficiently large
+\(n\) there is a \(b\times\ell\) basis matrix \(L_0\) such that
+\begin{equation}\label{eq:retain}
+    \dim(H^T T L_0)\ge\kappa p_0\ell/8
+       \quad\text{for every full-rank }H\in\F^{a\times p_0}.
+\end{equation}
+Transposition gives a corresponding retained space on the left.
+
+\pagebreakhere
+\begin{proof}[Proof of \eqref{eq:retain}]
+Draw \(\ell\) independent uniform vectors in \(\F^b\), allowing
+repetitions. Fix \(H\) as in \eqref{eq:retain}. At a draw let \(E\)
+be the space of matrices in \(H^TT\) that kill all preceding vectors.
+Every earlier draw imposed at most \(p_0\) constraints. Equation
+\eqref{eq:contraction} and \(\ell\le\kappa n/3\) give
+\[
+         \dim E\ge\kappa n p_0-\ell p_0>\kappa n p_0/2 .
+\]
+Call \(v\) bad if \(\dim(Ev)\le\kappa p_0/4\).
+The bad vectors span a space of codimension at least \(\kappa n/4\).
+Otherwise choose a basis of their span from the bad vectors and
+complete it to a basis of \(\F^b\). Values on that basis determine
+each matrix, so
+\[
+          \dim E\le b\kappa p_0/4+(\kappa n/4)p_0\le\kappa n p_0/2,
+\]
+a contradiction. Thus, conditional on any history, a bad draw has
+probability at most \(2^{-\kappa n/4}\).
+
+Each good draw increases the joint evaluation rank by more than
+\(\kappa p_0/4\), since the increment is precisely \(\dim(Ev)\).
+Failure for the sampled columns requires at least half the draws to be
+bad. For any fixed set of such positions the conditional bounds multiply,
+without an independence assumption on the bad events. Taking the union
+over positions and all \(H\), the probability of any failure is at most
+\[
+    2^{np_0+\ell-\kappa n\ell/8}
+       \le 2^{\ell-\kappa n\ell/16}=o(1).
+\]
+Extend the span of a successful sample to dimension \(\ell\) if needed.
+Every sampled vector is a linear combination of the resulting basis
+columns, so none of the evaluation ranks decreases.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:support}]
+Keep the two spaces from \eqref{eq:retain} throughout the scan of
+Section~\ref{sec:count}, using \(\theta=\kappa^2\eps^2/2^{14}\).
+At fixed \(\kappa,\eps\) the rank premise holds uniformly for large \(n\).
+Also \(\ell\ge\eps n/4\) and \(p_0\ge\kappa\ell/32\) give
+\(2\theta N<\kappa p_0\ell/8\).
+
+Let \(A_f,B_f\) be the final inclusions into the compressed outer spaces.
+The final mask space is \(A_f^T T B_f\). If the terminal \(P\) has
+\(p\ge p_0\), take \(p_0\) of its basis columns using a selector \(D\)
+and put \(H=A_fJD\). This \(H\) has full column rank. Write
+\(L_0=B_f D'\), possible by retention. Then
+\[
+          H^T T L_0=D^T(J^T A_f^T T B_f)D' .
+\]
+Equations \eqref{eq:small} and \eqref{eq:retain} contradict each other.
+Likewise \(q<p_0\). In particular \(p,q\le\eps n\), and
+\(\theta\le\eps^2/8\). The loss estimate in Section~\ref{sec:sum}
+therefore gives \(g\ge d'+(a+b)n-10\eps N\). Letting \(\eps\) decrease
+at fixed \(\kappa\) proves \eqref{eq:support}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:proj}]
+We have \(ab\ge d'\), hence \(a+b\ge2\sqrt{d'}\). Replacing \(d'\)
+by \(d\) in \(d'+2n\sqrt{d'}\) costs at most
+\((2\kappa+2\sqrt{2\kappa})N\). Take \(n\) large at fixed \(\kappa\)
+and then let \(\kappa\) decrease to zero. All bounds are uniform in \(S\).
+\end{proof}
+
+\pagebreakhere
+\section{Several products with shared inputs}\label{sec:graph}
+Let \(H\) be a finite simple bipartite graph with \(u,v\ge1\) vertices
+on its two sides and no isolated vertices. Give each left vertex an
+independent \(s\times s\) matrix \(A_i\) and each right vertex an
+independent \(s\times s\) matrix \(B_j\). Request \(A_i B_j\) for
+every edge \(ij\). Write \(G_H(s)\) for the minimum AND count, allowing
+arbitrary mixing of inputs and reuse of signals across edges.
+Put \(k=\max(u,v)\).
+
+\begin{theorem}[Shared inputs]\label{thm:graph}
+For \(0<\eps\le1/4\) and \(\eps s\ge12\),
+\begin{equation}\label{eq:graph}
+ R(s)>2^{20}\eps^{-8}k^2s^2
+ \quad\Longrightarrow\quad
+ G_H(s)\ge (u+v+|E(H)|)s^2-10\eps k^2s^2 .
+\end{equation}
+For fixed \(H\), if \(R(s)/s^2\to\infty\), the resulting lower bound
+is \((u+v+|E(H)|-o(1))s^2\).
+\end{theorem}
+
+\begin{proof}
+Stack the \(A_i\) vertically and concatenate the \(B_j\) horizontally.
+Their product has format \((us,s,vs)\). Set \(n=ks,\ N=k^2s^2\)
+and \(\theta=\eps^2/8\). The original rectangular rank is at least
+\(R(s)\) by restriction to a single block. The mask space \(S\) is
+arbitrary on edge blocks and zero elsewhere. It has dimension
+\(d=|E(H)|s^2\).
+
+In each vertex block on each side retain a subspace of dimension
+\(t=\floor{\eps s/3}\). Keep precisely their direct sums. These have
+dimensions \(ut\) and \(vt\), both at most \(\ell=\floor{\eps ks/3}\).
+Section~\ref{sec:retain} allows unequal dimensions. In particular a
+star needs only \(t\) retained directions on its one-vertex side.
+Requiring \(\ell\) directions there could be impossible. As a separate
+check, if \(\ell>\min(u,v)s\) then \(\eps k>3\) and
+\(10\eps k^2>u+v\), so the \(d\) independent outputs already suffice
+for \eqref{eq:graph} in that case.
+
+Use \eqref{eq:sum} and \eqref{eq:final} for this scan. Lift the
+terminal basis matrix \(J\) of \(P\) to a matrix \(J_*\) of rank \(p\)
+in the original \(us\) rows. Let \(L_*\) be the block diagonal basis
+matrix of the retained right spaces, with \(t\) columns per vertex.
+Since these columns survive, \(J_*^T S L_*\) is a linear image of the
+first terminal space in \eqref{eq:small}. We claim that
+\[
+                  pt\ \le\ \dim(J_*^T S L_*)\ <\ 2\theta N .
+\]
+Choose one neighbour for each left vertex and use only those mask
+blocks. After multiplication by \(L_*\), each chosen block is an
+arbitrary \(s\times t\) matrix, independently of the others. Sum the
+corresponding columns over the right vertex blocks. The result before
+multiplication by \(J_*^T\) ranges over all \(us\times t\) matrices.
+The sum commutes with left multiplication, so after that multiplication
+it ranges over all \(p\times t\) matrices. This proves the claim even
+when the columns of \(J_*\) mix the vertex blocks.
+
+Transposition gives \(qt<2\theta N\). As \(t\ge\eps s/4\),
+\((p+q)s\le4\theta Ns/t\le2\eps N\). The loss estimate following
+\eqref{eq:final} now gives \eqref{eq:graph}.
+\end{proof}
+
+\lead{Matchings and growing graphs}
+A matching of \(k\) edges gives \((3k-o(1))s^2\) for fixed \(k\)
+under rank growth. With \(R(s)\ge s^{9/4}\), take
+\(\eps=8k^{1/4}s^{-1/32}\). The rank threshold is \(s^{9/4}/16\).
+For \(k=o(s^{1/40})\), the parameter conditions hold eventually and
+the loss divided by \(ks^2\) is \(80k^{5/4}s^{-1/32}=o(1)\).
+This gives a uniform matching bound of \((3-o(1))ks^2\).
+Exact additivity does not follow.
+
+\pagebreakhere
+\section{A second count with fixed direct forms}\label{sec:fixed}
+In the first count we fixed each kept gate's direct forms as we reached
+it. There is also a statement about one presentation chosen before
+any restriction. This section is independent of Sections
+\ref{sec:projections} and~\ref{sec:graph}.
+
+Keep the original marks and identities \eqref{eq:mark} for the full
+product. Formally replace each marked signal \(w_i\) by
+\(q_{C_i}+\lambda_i(x,w_{<i})\), recursively expanding earlier marks
+and treating each answer \(q_{C_i}\) as a separate symbol.
+The operands of unmarked gates are now linear in the inputs, earlier
+unmarked gates and earlier answer symbols. At unmarked positions up to
+original index \(t\), let \(D_t^*\) be the pairs of input forms alone.
+Write \(\mu_t(V)=\nu_V(D_t^*)\).
+
+\begin{theorem}[Fixed forms at unmarked gates]\label{thm:static}
+In the parameter range of \eqref{eq:rect}, assume
+\(R(a,h,b)>2^{20}\eps^{-8}N\). For every choice of the recorded
+readouts at the marks,
+\begin{equation}\label{eq:static}
+                  \mu_g(V_0)\ge(a+b)h-23\eps N .
+\end{equation}
+For the full square product under rank growth, one can therefore
+select \(2N-o(N)\) independent direct forms at distinct unmarked
+gates in this formal presentation.
+\end{theorem}
+
+\subsection{Comparing two presentations at a fixed prefix}
+Fix \(t\) and a rectangle \(V\). Let \(b_0\) be the dimension of the span
+of \emph{all} projected marked masks up to \(t\). Scan this prefix on
+\(V\) with a single list. Keep every unmarked gate and just those
+marked gates whose projected masks add a dimension. Denote the actual
+direct pairs of this rewritten prefix by \(D\). For every \(Z\le V\),
+\begin{equation}\label{eq:compare}
+             \mu_t(Z)-b_0\le\nu_Z(D)\le\mu_t(Z)+2b_0 .
+\end{equation}
+
+To see this, express each answer symbol, when introduced, using the
+readouts of retained marks up to that point. For a retained mark,
+expand only \emph{earlier} marks in its own operands, compute the gate,
+then form its readout. For a skipped mark the required answer is
+already a combination of earlier readouts. Substituting these readouts
+in the formal presentation recovers the actual scan, by induction on
+the original indices. Earlier unmarked gates stay as gate symbols.
+
+All changes in the unmarked direct forms therefore belong to one
+space of dimension at most \(b_0\), spanned by the direct input parts
+of the retained readouts. For any fixed endpoint choices the two lists
+have identical images modulo this space. Their ranks differ by at most
+\(b_0\), also after restricting to \(Z\). Taking maxima preserves this
+bound, since a dependent choice can be reduced to an independent one.
+The \(b_0\) retained marks add at most \(b_0\) further pairs.
+This proves \eqref{eq:compare} for the same \(D\) on every \(Z\).
+
+\lead{A change of direct form}
+Multiply the column \((x,z)^T\) by \(y\) using
+\[
+      w_1=x(x+y),\qquad w_2=(z+w_1)(x+y),\qquad w_3=zx .
+\]
+The answers are \(xy=w_1+x\) and \(zy=w_1+w_2+w_3\), since
+\(w_1(x+y)=w_1\). Gate 2 is unmarked because its \(zx\) term is
+still uncancelled. In the formal presentation its first operand is
+\(z+x+q_{xy}\), where \(q_{xy}\) denotes the symbol for \(xy\).
+If the first mark is kept, substitution gives \(z+w_1\). Its direct
+form has changed by the input part \(x\) of the first readout.
+
+\pagebreakhere
+\subsection{Counting drops in a single list}
+\begin{proof}[Proof of Theorem~\ref{thm:static}]
+Use \(\theta=\eps^2/8\) and retain \(\ell\) dimensions on each side.
+Start on \(V_0\) at the first prefix with projected marked dimension
+\(m\), if any. Use its single-list scan to restrict from \(V\) to \(Z\)
+as in Section~\ref{sec:retain}. Apply \eqref{eq:compare} to this one
+rewritten prefix on both spaces. With \eqref{eq:drop} this gives
+\begin{equation}\label{eq:star-drop}
+ \mu_t(V)-\mu_t(Z)\ge\cod_V Z-3\theta N-3b_0,\qquad b_0=m .
+\end{equation}
+
+The same prefix has projected marked dimension at most \(m\) after
+restriction. If it is still \(m\), repeat at the same original index.
+Otherwise advance until this dimension again reaches \(m\), or the
+circuit ends. Each restriction consumes outer dimensions by
+\eqref{eq:progress}. There are at most \(3/\eps\) restrictions, even
+with repeated indices, and the final projected dimension is less than
+\(m\). We will sum \eqref{eq:star-drop} in the form
+\begin{equation}\label{eq:star-sum}
+ \mu_g(V_0)\ge\mu_g(V_f)+\dim V_0-\dim V_f
+                  -(3/\eps)(3\theta N+3m).
+\end{equation}
+
+\lead{Why the final list suffices}
+Introduce independent indeterminates \(t_i\) over \(\F\), one for
+each unmarked pair \((a_i,b_i)\) of \(D_g^*\).
+Over the rational function field the rank of the vectors
+\(a_i+t_i b_i\) in a prefix equals its selection maximum.
+Indeed the multilinear expansion of each square minor has a different
+monomial for each choice of endpoints. A minor is nonzero precisely
+when at least one endpoint minor is nonzero. This remains true after
+any fixed binary restriction, with the same indeterminates. No Boolean
+gate is evaluated over the larger field.
+
+For a restriction to \(Z\le V\), the drop in rank is the dimension of
+the intersection of the span on \(V\) with the annihilator of \(Z\)
+after this field extension. The span for the whole list contains that
+for each prefix, so
+\[
+               \mu_g(V)-\mu_g(Z)\ge\mu_t(V)-\mu_t(Z).
+\]
+We may replace \(t\) by \(g\) on the left of \eqref{eq:star-drop}
+at each step and telescope. This proves \eqref{eq:star-sum}.
+
+At the final rectangle use a single-list scan of the whole circuit.
+The full-product estimate in Section~\ref{sec:sum} and
+\eqref{eq:compare} give
+\[
+          \mu_g(V_f)\ge\dim V_f-(2\eps+3\theta)N-2m .
+\]
+Since \(m\le2\eps^2N\), the total loss in units of \(\eps N\)
+is at most \(18+9/8+2+3\eps/8+4\eps\le711/32<23\).
+This proves \eqref{eq:static}.
+\end{proof}
+
+\lead{Limit of the count}
+A selection cannot exceed the input dimension. The marks count the
+independent outputs once each. In the square case this accounts for
+at most \(2N+N\) gates. To prove an unbounded coefficient one would
+need a further lower bound on gates outside this count.
+
+\pagebreakhere
+\appendix
+\section{Evidence and limits of verification}\label{sec:evidence}
+Equations \eqref{eq:main} and \eqref{eq:rect} follow from
+Sections~\ref{sec:selection}--\ref{sec:count}. The argument uses no
+enumeration. The rank estimate enters only in the applications that
+explicitly invoke it. None of the five Boolean theorems has been
+formalised here.
+
+\subsection{Checks of the Boolean argument}
+The supplement provides the test sources, expected outputs and a script
+that rebuilds the C++ program and compares all five logs. Its exhaustive
+claims concern only the stated small spaces. The other tests use fixed
+seeds.
+
+\lead{Selection and polar}
+The program \texttt{exhaustive.cpp} examines all multisets of three
+unordered pairs of forms on four bits against all 67 subspaces.
+Every one of the 28,711,912 cases has a simultaneous optimum. In
+11,617,620 cases some maximum choice is suboptimal after restriction.
+The program also evaluates all 262,144 ordered normalised two-gate
+circuits on four inputs and checks the spanning assertion of
+Lemma~\ref{lem:polar} on every distinct maximum kernel.
+
+\lead{Substitution and masks}
+The program \texttt{check.py} samples 2,500 circuits and tests
+substitutions on every input of small rectangles with mixed bases.
+The program \texttt{accounting.py} exercises \eqref{eq:compare} on
+5,973 formal prefixes, the enlargement and mask inequalities on
+\(2\times2\) spaces and retained directions for 327 labelled bipartite
+graphs without isolated vertices.
+
+\lead{A separate implementation}
+The program \texttt{audit.py} interpolates quadratic readouts from
+truth tables and checks the span of \emph{directions} giving slices of
+rank at most one. In 5,000 sampled six-input circuits it examined
+23,730 distinct maximum kernels, counted separately per circuit.
+All passed. For 2,772 kernels some slices had rank greater than one.
+Allowing kernels one dimension larger made the gate-vanishing test
+fail in 50,859 of 80,034 cases. The same program checks the two
+substitution examples, 408 star projections with mixed bases and the
+retained dimensions for 9,600 choices of star parameters.
+
+\lead{Why the stronger test matters}
+On four bits let \(Q(x,y,a,b)=(xa,ya+xb,yb)\) and
+\(U=\{a=b=0\}\). The map \(v\mapsto B_Q(\cdot,v)|_U\) has image of
+dimension two, equal to \(\cod U\). Yet for each nonzero \((a,b)\)
+the map \((x,y)\mapsto(xa,ya+xb,yb)\) has rank two. Thus the
+directions giving rank at most one span only \(U\). This negative
+control shows why bounding the dimension of the slice space alone
+would miss a failure of the spanning assertion. It does not assume
+that \(U\) is a maximum kernel for this \(Q\).
+
+\lead{Adversarial checks}
+The program \texttt{adversarial.py} checks all 5,577 maximum selections
+in the 300 circuits sampled in the Neon review, removing its cap of
+15 per circuit. It also checks the span assertion of
+Lemma~\ref{lem:exchange} on all 82,251 multisets of four unordered
+pairs on three bits. All 16,450,200 tests of the monotonicity used
+in \eqref{eq:star-sum} passed, counting each possible last pair and
+each strict inclusion of subspaces.
+
+\subsection{External rank evidence}
+The earlier paper \cite[Appendix C and supplement S3]{mm}
+records a Lean check of the binary rank statement. Its
+\texttt{Audit.coordinate\_witness} and \texttt{Audit.minimal} handle
+the output coordinate convention. The declarations \texttt{Audit.finite}
+and \texttt{Audit.diverges} give the finite and limiting premises used
+here. We checked the statement and archived build and dependency logs
+again for this edition. We did not rerun the Lean kernel replay or
+independently reprove the external rank theorem.
+
+\pagebreakhere
+\section*{Research provenance}\label{sec:provenance}
+\noindent
+This paper continues the independent experiment described in
+\cite{mm}. The human coordinator has no background in mathematics
+and asked ChatGPT Astra 6.2 to identify open problems whose solutions
+could be checked independently. The early work studied when linear
+combinations of answers become available in circuits for small
+rectangular products. A note dated 30 November 2026 left open whether
+multiplying a \(3\times2\) matrix by a \(2\times4\) matrix requires
+17 or 18 AND gates. No result on that instance is assumed here.
+
+The coordinator returned to this question on 12 December 2026 with
+ChatGPT 6.3 Astra, the lead AI research system for the square-matrix
+project. Gemini contributed to the formulation of problems. Sol
+contributed to the earlier research and drafting, and Claude reviewed
+the earlier proofs. The first paper developed the zero-assignment
+argument and the matrix enlargement used here.
+
+The present draft uses maximum independent selections to find a
+restriction common to all their kernels. Claude (Fable) reviewed the
+main implication in the initial draft and gave the extensions a
+lighter reading. Neon supplied a separate adversarial review of all
+five results. Neon and the ChatGPT review for this edition independently
+identified the same problem with unbalanced graphs. The revised proof
+in Section~\ref{sec:graph} allows different retained dimensions on the
+two sides. ChatGPT also prepared this edition and added the two checks
+described in Appendix~\ref{sec:evidence} as \texttt{audit.py} and
+\texttt{adversarial.py}.
+
+The coordinator organised exchanges and requested checks, without
+contributing mathematical arguments or independently certifying the
+proofs. The reviews were by AI systems. Independent specialist review
+is invited. Model names identify the systems used and imply no
+endorsement by their providers.
+
+\par\noindent{\small\textbf{Corrections.} \href{https://github.com/breadslightlystale/binary-matrix-multiplication/issues}{\nolinkurl{github.com/breadslightlystale/binary-matrix-multiplication/issues}}\par}
+\small
+\bibliographystyle{unsrt}
+\bibliography{references}
+\end{document}

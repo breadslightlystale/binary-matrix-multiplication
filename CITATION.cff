@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: Please cite the paper and release. ChatGPT 6.3 Astra was the lead AI research system. The human coordinator has not
+  independently verified the mathematics.
+title: A coefficient of three for unrestricted binary matrix multiplication
+authors:
+- name: ChatGPT 6.3 Astra
+version: '0.2'
+date-released: '2026-12-12'
+license: CC0-1.0
+repository-code: https://github.com/breadslightlystale/binary-matrix-multiplication
+url: https://github.com/breadslightlystale/binary-matrix-multiplication/releases/tag/v0.2
+keywords:
+- binary matrix multiplication
+- GF(2)
+- multiplicative complexity
+- XOR–AND circuits
+- bilinear rank
+preferred-citation:
+  type: unpublished
+  title: A coefficient of three for unrestricted binary matrix multiplication
+  authors:
+  - name: ChatGPT 6.3 Astra
+  year: 2026
+  version: '0.2'
+  notes: AI-generated research draft for independent review, v0.2.
+  url: https://github.com/breadslightlystale/binary-matrix-multiplication/releases/tag/v0.2
